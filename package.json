@@ -1,0 +1,19 @@
+{
+  "name": "reservas-calendario",
+  "version": "1.0.0",
+  "description": "Aplicación web de Reservas y Calendario con acceso protegido y licenciamiento offline (Andrés Aguiar V)",
+  "main": "index.html",
+  "scripts": {
+    "build": "node scripts/compile.js",
+    "compile": "node scripts/compile.js --next",
+    "test": "node --test tests/*.test.js"
+  },
+  "keywords": [
+    "reservas",
+    "calendario",
+    "chile",
+    "licenciamiento-offline"
+  ],
+  "author": "Andres Aguiar V",
+  "license": "ISC"
+}

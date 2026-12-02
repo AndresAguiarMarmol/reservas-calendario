@@ -1,0 +1,348 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+  <meta http-equiv="Pragma" content="no-cache">
+  <meta http-equiv="Expires" content="0">
+  <meta name="color-scheme" content="light dark">
+  <script>
+    (function () {
+      try {
+        var saved = localStorage.getItem('reservas_theme');
+        var meta = document.querySelector('meta[name="color-scheme"]');
+        if (saved === 'dark' || saved === 'light') {
+          if (meta) meta.content = saved;
+          document.documentElement.classList.toggle('dark', saved === 'dark');
+        } else {
+          if (meta) meta.content = 'light dark';
+          var prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+          document.documentElement.classList.toggle('dark', prefersDark);
+        }
+      } catch (e) {}
+    })();
+  </script>
+
+  <title>Reservas-Calendario | Acceso y Gestión</title>
+  <meta name="description" content="Aplicación web de Reservas y Calendario con acceso criptográfico protegido y licenciamiento offline.">
+  <meta name="author" content="Andres Aguiar V">
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+  <!-- Tailwind CSS via CDN con soporte Dark Mode por clase -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    if (typeof tailwind !== 'undefined') {
+      tailwind.config = {
+        darkMode: 'class',
+        theme: {
+          extend: {
+            fontFamily: { sans: ['Inter', 'system-ui', 'sans-serif'] }
+          }
+        }
+      };
+    }
+  </script>
+
+  <link rel="stylesheet" href="assets/css/custom.css">
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- =========================================================================
+       PUERTA DE ACCESO OBLIGATORIA (RF-1 a RF-6)
+       ========================================================================= -->
+  <section id="authGate" aria-labelledby="authGateTitle"
+    class="min-h-screen flex flex-col items-center justify-center p-4 sm:p-6">
+    <div class="surface-card w-full max-w-md p-6 sm:p-8">
+      <div class="flex flex-col items-center text-center mb-6">
+        <div class="w-14 h-14 rounded-2xl bg-blue-600/10 dark:bg-blue-500/20 text-blue-600 dark:text-blue-400 flex items-center justify-center text-2xl mb-3" aria-hidden="true">
+          🔐
+        </div>
+        <h1 id="authGateTitle" class="text-xl sm:text-2xl font-extrabold tracking-tight">
+          Reservas-Calendario
+        </h1>
+        <p class="text-sm mt-1" style="color: var(--text-secondary);">
+          Acceso protegido. Ingresa la clave maestra para continuar.
+        </p>
+      </div>
+
+      <form id="authLoginForm" class="space-y-4" novalidate>
+        <div>
+          <label for="authPasswordInput" class="block text-sm font-semibold mb-1.5">
+            Clave de acceso
+          </label>
+          <div class="relative">
+            <input
+              type="password"
+              id="authPasswordInput"
+              name="password"
+              autocomplete="current-password"
+              placeholder="Ingresa tu clave maestra"
+              required
+              autofocus
+              class="w-full rounded-lg border px-3.5 py-2.5 pr-12 text-sm bg-transparent"
+              style="border-color: var(--border-color);"
+            >
+            <button
+              type="button"
+              id="togglePasswordBtn"
+              aria-label="Mostrar u ocultar clave"
+              class="absolute right-2 top-1/2 -translate-y-1/2 px-2 py-1 text-xs font-medium rounded-md hover:opacity-80"
+              style="color: var(--text-secondary);"
+            >
+              Ver
+            </button>
+          </div>
+        </div>
+
+        <p id="authLoginError" role="alert" aria-live="polite"
+          class="hidden text-sm font-medium text-rose-600 dark:text-rose-400 bg-rose-50 dark:bg-rose-950/50 border border-rose-200 dark:border-rose-800 rounded-lg px-3 py-2">
+        </p>
+
+        <button type="submit" class="btn-primary w-full py-2.5 px-4 text-sm cursor-pointer">
+          Ingresar a Reservas-Calendario
+        </button>
+      </form>
+
+      <p class="text-xs text-center mt-5" style="color: var(--text-secondary);">
+        Verificación criptográfica local SHA-256 · Operación 100% offline
+      </p>
+    </div>
+  </section>
+
+  <!-- =========================================================================
+       CASCARÓN PRINCIPAL DE LA APLICACIÓN (RF-19)
+       ========================================================================= -->
+  <div id="appShell" class="hidden min-h-screen flex-col flex-1">
+    <header class="header-bar sticky top-0 z-30">
+      <div class="max-w-6xl mx-auto px-3 sm:px-6 h-16 flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <span class="w-9 h-9 rounded-xl bg-blue-600 text-white flex items-center justify-center font-bold text-sm shadow-sm flex-shrink-0" aria-hidden="true">
+            RC
+          </span>
+          <div class="min-w-0">
+            <p class="font-bold text-sm sm:text-base leading-tight truncate">Reservas-Calendario</p>
+            <p class="text-[11px] truncate" style="color: var(--text-secondary);">Gestión de Citas y Agenda</p>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-1.5 sm:gap-2 flex-shrink-0">
+          <button
+            type="button"
+            id="licenseStatusBadge"
+            class="cursor-pointer bg-transparent border-0 p-0"
+            aria-label="Ver estado y activación de licencia"
+            title="Gestionar licencia"
+          ></button>
+
+          <button
+            type="button"
+            id="themeToggleBtn"
+            aria-label="Cambiar tema claro u oscuro"
+            title="Cambiar tema"
+            class="px-2.5 py-1.5 rounded-lg border text-xs sm:text-sm font-medium cursor-pointer hover:opacity-85 transition-opacity"
+            style="border-color: var(--border-color);"
+          >
+            🌓
+          </button>
+
+          <button
+            type="button"
+            id="logoutBtn"
+            aria-label="Cerrar sesión"
+            title="Cerrar sesión"
+            class="px-2.5 sm:px-3 py-1.5 rounded-lg border border-rose-200 dark:border-rose-800 text-rose-700 dark:text-rose-300 bg-rose-50/70 dark:bg-rose-950/40 text-xs sm:text-sm font-semibold cursor-pointer hover:opacity-90 transition-opacity"
+          >
+            <span class="hidden sm:inline">Cerrar sesión</span>
+            <span class="sm:hidden">Salir</span>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <main class="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-8">
+      <section class="surface-card p-6 sm:p-8">
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 border-b pb-5 mb-6" style="border-color: var(--border-color);">
+          <div>
+            <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-800 dark:bg-emerald-950/70 dark:text-emerald-300 mb-2">
+              ✅ Base operativa lista
+            </span>
+            <h1 class="text-xl sm:text-2xl font-extrabold tracking-tight">
+              Bienvenido a Reservas-Calendario
+            </h1>
+            <p class="text-sm mt-1" style="color: var(--text-secondary);">
+              El acceso protegido, las políticas anti-inspección y el licenciamiento offline están activos.
+            </p>
+          </div>
+          <button
+            type="button"
+            id="openLicensePanelBtn"
+            class="btn-primary px-4 py-2 text-sm cursor-pointer self-start sm:self-center"
+          >
+            🛡️ Gestionar Licencia
+          </button>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <article class="rounded-xl border p-4" style="border-color: var(--border-color); background-color: var(--bg-elevated);">
+            <h2 class="font-bold text-sm mb-1">🔐 Acceso Criptográfico</h2>
+            <p class="text-xs leading-relaxed" style="color: var(--text-secondary);">
+              Sesión verificada con SHA-256 local y protección activa contra inspección no autorizada.
+            </p>
+          </article>
+          <article class="rounded-xl border p-4" style="border-color: var(--border-color); background-color: var(--bg-elevated);">
+            <h2 class="font-bold text-sm mb-1">🛡️ Licenciamiento Offline</h2>
+            <p class="text-xs leading-relaxed" style="color: var(--text-secondary);">
+              Período de prueba de 7 días y activación por token Base64 compatible con el Administrador de Licencias.
+            </p>
+          </article>
+          <article class="rounded-xl border p-4" style="border-color: var(--border-color); background-color: var(--bg-elevated);">
+            <h2 class="font-bold text-sm mb-1">📅 Módulo de Reservas</h2>
+            <p class="text-xs leading-relaxed" style="color: var(--text-secondary);">
+              Espacio preparado para incorporar el calendario interactivo y gestión de citas en las próximas specs.
+            </p>
+          </article>
+        </div>
+      </section>
+    </main>
+
+    <footer class="app-footer py-4 px-4 mt-auto">
+      <div class="max-w-6xl mx-auto">
+        <div class="footer-credits" id="footerCredits">"Análisis/Diseño de Andres Aguiar V", 2026 12 001, "Santiago de Chile Contacto <a href="tel:+56933395447" class="dev-link">+56933395447</a> - Whatsapp <a href="https://wa.me/56933395447" target="_blank" rel="noopener noreferrer" class="dev-link">+56933395447</a>"</div>
+      </div>
+    </footer>
+  </div>
+
+  <!-- =========================================================================
+       DIALOG NATIVO DE LICENCIAMIENTO Y BLOQUEO OFFLINE (RF-10 a RF-18)
+       ========================================================================= -->
+  <dialog id="licenseModal" class="app-dialog" aria-labelledby="licenseModalTitle">
+    <div class="p-5 sm:p-6">
+      <div class="flex items-start justify-between gap-3 border-b pb-4 mb-4" style="border-color: var(--border-color);">
+        <div>
+          <h1 id="licenseModalTitle" class="text-lg font-extrabold tracking-tight">
+            Licencia de Reservas-Calendario
+          </h1>
+          <p id="licenseModalSubtitle" class="text-xs mt-0.5" style="color: var(--text-secondary);">
+            Activación offline vinculada a este dispositivo.
+          </p>
+        </div>
+        <button
+          type="button"
+          id="closeLicenseModalBtn"
+          aria-label="Cerrar panel de licencia"
+          class="px-2.5 py-1 rounded-lg border text-sm font-semibold cursor-pointer hover:opacity-80"
+          style="border-color: var(--border-color);"
+        >
+          ✕
+        </button>
+      </div>
+
+      <div class="space-y-4">
+        <div class="flex items-center justify-between gap-2 rounded-xl border px-3.5 py-2.5" style="border-color: var(--border-color); background-color: var(--bg-elevated);">
+          <span class="text-xs font-semibold" style="color: var(--text-secondary);">Estado actual</span>
+          <span id="licenseModalStatusBadge" class="text-xs font-bold px-2.5 py-1 rounded-full">Evaluando...</span>
+        </div>
+
+        <div class="rounded-xl border p-3.5 space-y-2.5" style="border-color: var(--border-color);">
+          <div class="flex items-center justify-between gap-2 text-xs">
+            <span class="font-semibold" style="color: var(--text-secondary);">ID de Dispositivo:</span>
+            <code id="licenseDeviceIdDisplay" class="font-mono font-semibold text-blue-600 dark:text-blue-400 break-all">dev_...</code>
+          </div>
+
+          <div>
+            <label for="licenseEmailInput" class="block text-xs font-semibold mb-1">
+              Correo de contacto para tu licencia
+            </label>
+            <input
+              type="email"
+              id="licenseEmailInput"
+              placeholder="tu.correo@ejemplo.cl"
+              class="w-full rounded-lg border px-3 py-2 text-sm bg-transparent"
+              style="border-color: var(--border-color);"
+            >
+          </div>
+
+          <div>
+            <label for="licenseReqOutput" class="block text-xs font-semibold mb-1">
+              Código de Solicitud (REQ)
+            </label>
+            <div class="flex gap-2">
+              <input
+                type="text"
+                id="licenseReqOutput"
+                readonly
+                class="w-full rounded-lg border px-3 py-2 text-xs font-mono bg-transparent"
+                style="border-color: var(--border-color);"
+              >
+              <button
+                type="button"
+                id="copyReqBtn"
+                class="px-3 py-2 rounded-lg border text-xs font-semibold cursor-pointer flex-shrink-0 hover:opacity-85"
+                style="border-color: var(--border-color);"
+              >
+                Copiar
+              </button>
+            </div>
+          </div>
+
+          <a
+            id="whatsappLicenseBtn"
+            href="https://wa.me/56933395447"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="w-full inline-flex items-center justify-center gap-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-semibold py-2.5 px-4 transition-colors"
+          >
+            📲 Solicitar Licencia por WhatsApp (+56933395447)
+          </a>
+        </div>
+
+        <form id="licenseActivateForm" class="space-y-3" novalidate>
+          <div>
+            <label for="licenseTokenInput" class="block text-xs font-semibold mb-1">
+              Pega aquí tu Token de Activación (Base64)
+            </label>
+            <textarea
+              id="licenseTokenInput"
+              rows="3"
+              placeholder="Pega el token entregado por el Administrador de Licencias..."
+              class="w-full rounded-lg border px-3 py-2 text-xs font-mono bg-transparent"
+              style="border-color: var(--border-color);"
+            ></textarea>
+          </div>
+
+          <p id="licenseFeedback" role="alert" aria-live="polite" class="hidden text-xs font-medium rounded-lg px-3 py-2 border"></p>
+
+          <div class="flex flex-col sm:flex-row gap-2">
+            <button
+              type="submit"
+              id="activateLicenseBtn"
+              class="btn-primary flex-1 py-2.5 px-4 text-sm cursor-pointer"
+            >
+              Activar Licencia
+            </button>
+            <button
+              type="button"
+              id="licenseLogoutBtn"
+              class="px-4 py-2.5 rounded-lg border border-rose-200 dark:border-rose-800 text-rose-700 dark:text-rose-300 text-sm font-semibold cursor-pointer hover:opacity-90"
+            >
+              Cerrar sesión
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- Contenedor de notificaciones Toast -->
+  <div id="toastContainer" class="toast-container" aria-live="polite" aria-atomic="true"></div>
+
+  <!-- Scripts en orden estricto de dependencias (compatible con file://) -->
+  <script src="assets/js/security.js"></script>
+  <script src="assets/js/license.js"></script>
+  <script src="assets/js/app.js"></script>
+</body>
+</html>
