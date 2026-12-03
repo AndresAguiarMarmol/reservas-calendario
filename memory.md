@@ -8,9 +8,7 @@ Registro de todo lo que debe preservarse entre sesiones de trabajo: estructura d
 ## 1. Estructura de datos y persistencia
 
 ### A. Persistencia en `sessionStorage`
-- **Clave:** `reservas_admin_auth` (Spec 001)
-  - **Valores posibles:** `"true"` | ausente.
-  - **Comportamiento:** Almacena el estado autenticado de la ventana actual tras superar la verificación SHA-256 en `#authGate`. Se limpia de inmediato al pulsar "Cerrar sesión" (`#logoutBtn` / `#licenseLogoutBtn`). Tolerante a errores de almacenamiento bloqueado.
+- *(Sin claves activas desde Spec 003: se retiró `reservas_admin_auth` al eliminar la pantalla de contraseña inicial; el acceso se gobierna exclusivamente mediante el licenciamiento offline en `localStorage`.)*
 
 ### B. Persistencia en `localStorage`
 - **Clave:** `reservas_device_id` (Spec 001)
@@ -25,8 +23,8 @@ Registro de todo lo que debe preservarse entre sesiones de trabajo: estructura d
   - Correo de contacto ingresado por el usuario para construir la cadena canónica `REQ|<deviceId>|<correo>`.
 - **Clave:** `reservas_theme` (Spec 001)
   - **Valores posibles:** `"dark"` | `"light"` | ausente (sigue preferencia del sistema con `<meta name="color-scheme" content="light dark">`).
-- **Clave:** `reservas_properties_data` (Spec 002)
-  - Arreglo JSON de propiedades del portafolio (`id`, `nombre`, `tipo`: `apartamento|casa|local`, `ciudad`, `region`, `direccion`, `capacidad`, `tarifaDia`, `tarifaSemana`, `tarifaMes`, `notas`, `activa`, `createdAt`, `updatedAt`).
+- **Clave:** `reservas_properties_data` (Spec 002 / Spec 003)
+  - Arreglo JSON de propiedades del portafolio en Venezuela (`id`, `nombre`, `tipo`: `apartamento|casa|local`, `ciudad`, `estado` [25 entidades federales de Venezuela; conserva espejo `region` para retrocompatibilidad con respaldos previos], `direccion`, `capacidad`, `tarifaDia`, `tarifaSemana`, `tarifaMes` [en USD], `notas`, `activa`, `createdAt`, `updatedAt`).
 - **Clave:** `reservas_bookings_data` (Spec 002)
   - Arreglo JSON de reservaciones (`id`, `propiedadId`, `checkIn`, `checkOut`, `estado`: `comprometido|ocupado|cancelada`, `clienteNombre`, `clienteTelefono`, `modalidad`: `dias|semanas|meses`, `montoEstimado`, `abono`, `fechaLimiteConfirmacion`, `observaciones`, `createdAt`, `updatedAt`).
 
@@ -34,9 +32,15 @@ Registro de todo lo que debe preservarse entre sesiones de trabajo: estructura d
 
 ## 2. Decisiones vigentes
 
-- **Acceso Criptográfico Obligatorio sin Texto Plano (Spec 001 — clonado de Landing Page NovaPrint):**
-  - Al abrir la aplicación sin sesión activa se muestra únicamente `#authGate` y se oculta `#appShell`.
-  - La verificación se realiza exclusivamente contra `ADMIN_PASSWORD_HASH` (`a5d7259c9925fa9e57156cdcd5e2acad336a788ca5744f1d30c3d9333b330378`) usando el motor **SHA-256 UTF-8 en JavaScript puro** de `assets/js/security.js`, sin guardar la contraseña en texto plano en el código fuente.
+- **Acceso Directo Gobernado por Licenciamiento Offline (Spec 003 — reemplaza contraseña inicial de Spec 001):**
+  - Se eliminó la pantalla de contraseña inicial (`#authGate`) y los controles de cierre de sesión para que el operador ingrese directamente al Mapa de Calor mientras su período de prueba de 7 días o licencia offline esté vigente.
+  - Si el trial o la licencia expiran, `#appShell` se oculta y se bloquea la app con `<dialog id="licenseModal">` hasta activar un token válido.
+  - `assets/js/security.js` conserva intacto el motor **SHA-256 UTF-8 en JavaScript puro** (esencial para validar licencias offline en `file://`) y todas las políticas activas **Anti-Tamper**.
+- **Área Geográfica y Configuración Integral para Venezuela (Spec 003):**
+  - Catálogo oficial offline en `assets/js/venezuelaLocations.js` con las **25 entidades federales** (23 Estados + Distrito Capital + Dependencias Federales) y sus principales ciudades.
+  - Selectores en cascada **Estado → Ciudad** (con `<datalist>` editable para localidades específicas) en formulario de propiedades, mapa de calor consolidado, disponibilidad y pool de propiedades.
+  - Moneda operativa en **Dólares Estadounidenses (USD)** (`$X USD`, locale `es-VE`), referencias de teléfono de clientes con prefijo `+58`, y migración retroactiva transparente de `region` → `estado` en almacenamiento y respaldos.
+  - Se conservan intactas la firma de autoría en footer (`Santiago de Chile Contacto +56933395447`) y el WhatsApp emisor de licencias (`+56933395447`).
 - **Políticas Activas Anti-Tamper (Spec 001 — clonado de Landing Page NovaPrint):**
   - Bloqueo de menú contextual (`contextmenu`) fuera de elementos editables (`INPUT`, `TEXTAREA`, `contentEditable`).
   - Bloqueo de atajos `F12`, `Ctrl/Cmd+Shift+I/J/C`, `Ctrl/Cmd+U` y `Ctrl/Cmd+S` con notificación toast.
@@ -47,7 +51,7 @@ Registro de todo lo que debe preservarse entre sesiones de trabajo: estructura d
   - Validación 100% offline de tokens Base64 firmados con sal `Halterofilia-SuperSecret-Salt-2026` (delimitadores `|` y `:`), usando el motor SHA-256 JS puro para garantizar funcionamiento real incluso bajo protocolo `file://`.
   - Bloqueo estricto mediante `<dialog id="licenseModal">` (`closedby="none"` + intercepción de `cancel`/`Esc`) cuando expira el trial o la licencia temporal.
 - **Compilación de Versión Fija y Créditos en Footer:**
-  - Formato oficial: `"Análisis/Diseño de Andres Aguiar V", YYYY MM NNN, "Santiago de Chile Contacto +56933395447 - Whatsapp +56933395447"` gestionado por `scripts/compile.js` y `version.json` (versión actual: `2026 12 002`).
+  - Formato oficial: `"Análisis/Diseño de Andres Aguiar V", YYYY MM NNN, "Santiago de Chile Contacto +56933395447 - Whatsapp +56933395447"` gestionado por `scripts/compile.js` y `version.json` (versión actual: `2026 12 003`).
 - **Modelo BNB por Noches y Bloqueo Estricto de Solapamientos (Spec 002):**
   - Las reservaciones operan en intervalos semiabiertos `[check-in, check-out)` con estancia mínima de 1 noche: el día de check-out queda disponible para un nuevo check-in el mismo día (`checkInA < checkOutB && checkInB < checkOutA`).
   - Se prohíbe cualquier solapamiento contra reservas en estado **Ocupado** (confirmado/pagado) o **Comprometido** (pendiente de confirmación).
@@ -67,6 +71,12 @@ Registro de todo lo que debe preservarse entre sesiones de trabajo: estructura d
 ---
 
 ## 3. Historial de cambios
+
+### 2026-12-03 — Implementación completa de Spec 003: Eliminación de Contraseña Inicial y Localización Integral a Venezuela (Compilación 2026 12 003)
+- **Catálogo oficial de Venezuela (T1):** Se creó `assets/js/venezuelaLocations.js` con las 25 entidades federales (23 Estados + Distrito Capital + Dependencias Federales) y sus ciudades principales (`tests/venezuela-locations.test.js`).
+- **Acceso directo por licenciamiento (T2):** Se retiró la pantalla de contraseña inicial (`#authGate`), `ADMIN_PASSWORD_HASH`, `reservas_admin_auth` y los botones de cierre de sesión en `security.js`, `app.js` e `index.html`, conservando intactos el motor SHA-256 puro, las políticas Anti-Tamper y el Licenciamiento Offline.
+- **Localización Venezuela y USD (T3 y T4):** Se actualizaron `bookingDomain.js`, `bookingStorage.js`, `bookingUI.js`, `license.js` e `index.html` con selectores en cascada **Estado → Ciudad**, moneda **USD** (`$X USD`, `es-VE`), referencias `+58` para clientes, retrocompatibilidad `region` → `estado` y conservación intacta de la firma y WhatsApp emisor de licencias (`+56933395447`).
+- **Compilación y publicación (T5):** Se compiló la versión fija `2026 12 003`, pasaron `38/38` pruebas en verde (`npm test`) y se publicó en GitHub (`origin/main`).
 
 ### 2026-12-03 — Publicación en GitHub (`AndresAguiarMarmol/reservas-calendario`)
 - Se configuró el remoto oficial `origin` hacia `https://github.com/AndresAguiarMarmol/reservas-calendario.git` y se publicó la rama `main` completa (Spec 001 + Spec 002, Compilación `2026 12 002`).

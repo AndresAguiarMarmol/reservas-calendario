@@ -1,6 +1,6 @@
 /**
- * security.js — Módulo de Seguridad, Acceso Criptográfico SHA-256 y Anti-Tamper
- * Clonado y desacoplado de Landing Page NovaPrint para Reservas-Calendario (Spec 001).
+ * security.js — Motor SHA-256 UTF-8 Puro y Políticas Activas Anti-Tamper
+ * Reservas-Calendario (Spec 001 / Spec 003: acceso directo gobernado por Licenciamiento Offline).
  * Compatible con navegador (file:// y HTTP/S) y Node.js (pruebas unitarias TDD).
  */
 
@@ -15,10 +15,6 @@
 }(typeof self !== 'undefined' ? self : this, function () {
   'use strict';
 
-  const SESSION_KEY = 'reservas_admin_auth';
-  const ADMIN_PASSWORD_HASH = 'a5d7259c9925fa9e57156cdcd5e2acad336a788ca5744f1d30c3d9333b330378';
-
-  // Constantes SHA-256 (primeros 32 bits de raíces cúbicas de los primeros 64 primos)
   const SHA256_K = [
     0x428a2f98, 0x71374491, 0xb5c0fbcf, 0xe9b5dba5, 0x3956c25b, 0x59f111f1, 0x923f82a4, 0xab1c5ed5,
     0xd807aa98, 0x12835b01, 0x243185be, 0x550c7dc3, 0x72be5d74, 0x80deb1fe, 0x9bdc06a7, 0xc19bf174,
@@ -35,11 +31,6 @@
     0x510e527f, 0x9b05688c, 0x1f83d9ab, 0x5be0cd19
   ];
 
-  /**
-   * Convierte una cadena JS a arreglo de bytes UTF-8 sin dependencias externas.
-   * @param {string} str
-   * @returns {number[]}
-   */
   function stringToUtf8Bytes(str) {
     if (typeof TextEncoder !== 'undefined') {
       return Array.from(new TextEncoder().encode(str));
@@ -151,87 +142,6 @@
     return h.map(val => val.toString(16).padStart(8, '0')).join('');
   }
 
-  /**
-   * Valida la clave de acceso comparando únicamente su digest SHA-256.
-   * @param {string} inputClave
-   * @param {string} [expectedHash]
-   * @returns {{ valido: boolean, error?: string }}
-   */
-  function validarClaveAcceso(inputClave, expectedHash = ADMIN_PASSWORD_HASH) {
-    if (typeof inputClave !== 'string') {
-      return { valido: false, error: 'Debes ingresar una clave de acceso válida.' };
-    }
-    const clean = inputClave.trim();
-    if (!clean) {
-      return { valido: false, error: 'La clave de acceso no puede estar vacía.' };
-    }
-    const computed = sha256(clean);
-    if (computed === String(expectedHash || '').trim().toLowerCase()) {
-      return { valido: true };
-    }
-    return { valido: false, error: 'Clave de acceso incorrecta. Verifica e intenta nuevamente.' };
-  }
-
-  function resolveSessionStorage(storage) {
-    if (storage) return storage;
-    try {
-      return typeof sessionStorage !== 'undefined' ? sessionStorage : null;
-    } catch (e) {
-      return null;
-    }
-  }
-
-  /**
-   * Comprueba si existe sesión activa (tolerante a modo incógnito).
-   * @param {Storage} [storage]
-   * @returns {boolean}
-   */
-  function estaAutenticado(storage) {
-    try {
-      const st = resolveSessionStorage(storage);
-      return Boolean(st && st.getItem(SESSION_KEY) === 'true');
-    } catch (e) {
-      return false;
-    }
-  }
-
-  /**
-   * Persiste sesión activa en sessionStorage.
-   * @param {Storage} [storage]
-   * @returns {boolean}
-   */
-  function guardarSesion(storage) {
-    try {
-      const st = resolveSessionStorage(storage);
-      if (!st) return false;
-      st.setItem(SESSION_KEY, 'true');
-      return true;
-    } catch (e) {
-      return false;
-    }
-  }
-
-  /**
-   * Cierra sesión eliminando el indicador de sessionStorage.
-   * @param {Storage} [storage]
-   * @returns {boolean}
-   */
-  function cerrarSesion(storage) {
-    try {
-      const st = resolveSessionStorage(storage);
-      if (!st) return false;
-      st.removeItem(SESSION_KEY);
-      return true;
-    } catch (e) {
-      return false;
-    }
-  }
-
-  /**
-   * Determina si el elemento objetivo es editable (permite clic derecho para pegar/copiar).
-   * @param {object|null} target
-   * @returns {boolean}
-   */
   function esElementoEditable(target) {
     if (!target || typeof target !== 'object') return false;
     const tag = typeof target.tagName === 'string' ? target.tagName.toUpperCase() : '';
@@ -239,11 +149,6 @@
     return Boolean(target.isContentEditable);
   }
 
-  /**
-   * Evalúa si un evento de teclado corresponde a un atajo bloqueado de inspección o código fuente.
-   * @param {object} eventLike
-   * @returns {{ bloqueado: boolean, motivo?: string }}
-   */
   function esAtajoInspeccionBloqueado(eventLike) {
     if (!eventLike || typeof eventLike !== 'object') {
       return { bloqueado: false };
@@ -268,11 +173,6 @@
     return { bloqueado: false };
   }
 
-  /**
-   * Instala políticas activas anti-tamper: aviso en consola, bloqueo de clic derecho no editable,
-   * bloqueo de atajos de inspección y congelamiento de configuración base.
-   * @param {object} [options]
-   */
   function instalarProteccionesAntiTamper(options = {}) {
     const doc = options.doc || (typeof document !== 'undefined' ? document : null);
     const consoleObj = options.consoleObj || (typeof console !== 'undefined' ? console : null);
@@ -317,13 +217,7 @@
   }
 
   return Object.freeze({
-    SESSION_KEY,
-    ADMIN_PASSWORD_HASH,
     sha256,
-    validarClaveAcceso,
-    estaAutenticado,
-    guardarSesion,
-    cerrarSesion,
     esElementoEditable,
     esAtajoInspeccionBloqueado,
     instalarProteccionesAntiTamper

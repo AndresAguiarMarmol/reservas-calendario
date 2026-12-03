@@ -193,3 +193,34 @@ test('RF-5: filtrarPropiedades combina estado, tipo, ciudad/región (sin disting
   assert.equal(BookingDomain.filtrarPropiedades(all, { estado: 'todas', ubicacion: 'valparaiso' }).length, 2);
   assert.equal(BookingDomain.filtrarPropiedades(all, { estado: 'activas', texto: 'renaca' }).length, 1);
 });
+
+test('Spec 003 RF-5, RF-6, RF-7 y RF-10: propiedades en Venezuela usan campo estado, filtran por estadoGeo y migran region heredada', () => {
+  const pVe = BookingDomain.crearPropiedad({
+    nombre: 'Apto El Morro 3B',
+    tipo: 'apartamento',
+    ciudad: 'Lechería',
+    estado: 'Anzoátegui',
+    capacidad: 4,
+    tarifaDia: 75
+  }, [], NOW_ISO);
+
+  assert.equal(pVe.ok, true);
+  assert.equal(pVe.propiedad.estado, 'Anzoátegui');
+  assert.equal(pVe.propiedad.ciudad, 'Lechería');
+
+  // Retrocompatibilidad: si llega 'region' de una versión anterior, se mapea a 'estado'
+  const pLegacy = BookingDomain.crearPropiedad({
+    nombre: 'Posada Mérida Centro',
+    tipo: 'casa',
+    ciudad: 'Mérida',
+    region: 'Mérida',
+    capacidad: 6
+  }, [pVe.propiedad], NOW_ISO);
+  assert.equal(pLegacy.ok, true);
+  assert.equal(pLegacy.propiedad.estado, 'Mérida');
+
+  // Filtro por estadoGeo (sin acentos) y ciudad
+  const list = [pVe.propiedad, pLegacy.propiedad];
+  assert.equal(BookingDomain.filtrarPropiedades(list, { estado: 'activas', estadoGeo: 'anzoategui' }).length, 1);
+  assert.equal(BookingDomain.filtrarPropiedades(list, { estado: 'activas', estadoGeo: 'Mérida', ubicacion: 'merida' }).length, 1);
+});

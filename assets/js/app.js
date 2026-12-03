@@ -1,6 +1,6 @@
 /**
- * app.js — Orquestador Principal de Reservas-Calendario (Spec 001)
- * Integra Anti-Tamper, Puerta de Acceso Obligatoria, Licenciamiento Offline y Tema Claro/Oscuro.
+ * app.js — Orquestador Principal de Reservas-Calendario (Spec 001 + Spec 002 + Spec 003)
+ * Acceso directo gobernado por Licenciamiento Offline + Políticas Anti-Tamper + Tema Claro/Oscuro.
  */
 
 (function (root, factory) {
@@ -17,6 +17,8 @@
   const THEME_STORAGE_KEY = 'reservas_theme';
   const APP_CONFIG = {
     appName: 'Reservas-Calendario',
+    country: 'Venezuela',
+    currency: 'USD',
     themeStorageKey: THEME_STORAGE_KEY
   };
 
@@ -46,22 +48,18 @@
   }
 
   /**
-   * Evalúa el estado completo de acceso y licenciamiento de forma determinista.
+   * Evalúa el estado de licenciamiento directamente al iniciar (sin contraseña inicial).
    * Revalida criptográficamente cualquier token persistido y purga payloads corruptos/expirados.
    * @param {object} [opts]
    * @returns {Promise<object>}
    */
   async function evaluarEstadoAplicacion(opts = {}) {
-    const Security = opts.security || getSecurity();
     const License = opts.license || getLicense();
-    const sessionSt = resolveStorage(opts.sessionStorage, 'sessionStorage');
     const localSt = resolveStorage(opts.localStorage, 'localStorage');
     const now = opts.now !== undefined ? opts.now : Date.now();
 
     const { deviceId, trialStartDate } = License.inicializarDispositivoYTrial(localSt, now);
-    const autenticado = Security.estaAutenticado(sessionSt);
 
-    // Revalidar siempre token persistido contra firma SHA-256, deviceId y reloj actual
     let validPayload = null;
     const persisted = License.leerLicenciaPersistida(localSt);
     if (persisted.token) {
@@ -72,7 +70,6 @@
         License.limpiarLicenciaPersistida(localSt);
       }
     } else if (persisted.payload) {
-      // Payload huérfano sin token firmado no es confiable: purgar
       License.limpiarLicenciaPersistida(localSt);
     }
 
@@ -83,51 +80,15 @@
       now
     });
 
-    let vista = 'auth';
-    if (autenticado) {
-      vista = licencia.activo ? 'app' : 'license_blocked';
-    }
+    const vista = licencia.activo ? 'app' : 'license_blocked';
 
     return {
       vista,
-      autenticado,
       deviceId,
       trialStartDate,
       licensePayload: validPayload,
       licencia
     };
-  }
-
-  /**
-   * Procesa el intento de inicio de sesión mediante validación criptográfica SHA-256.
-   * @param {string} claveIngresada
-   * @param {object} [opts]
-   * @returns {Promise<{ ok: boolean, error?: string, estado?: object }>}
-   */
-  async function procesarInicioSesion(claveIngresada, opts = {}) {
-    const Security = opts.security || getSecurity();
-    const sessionSt = resolveStorage(opts.sessionStorage, 'sessionStorage');
-
-    const validation = Security.validarClaveAcceso(claveIngresada);
-    if (!validation.valido) {
-      return { ok: false, error: validation.error };
-    }
-
-    Security.guardarSesion(sessionSt);
-    const estado = await evaluarEstadoAplicacion(opts);
-    return { ok: true, estado };
-  }
-
-  /**
-   * Procesa el cierre de sesión inmediato.
-   * @param {object} [opts]
-   * @returns {Promise<object>}
-   */
-  async function procesarCierreSesion(opts = {}) {
-    const Security = opts.security || getSecurity();
-    const sessionSt = resolveStorage(opts.sessionStorage, 'sessionStorage');
-    Security.cerrarSesion(sessionSt);
-    return await evaluarEstadoAplicacion(opts);
   }
 
   /**
@@ -154,7 +115,7 @@
 
   /**
    * Calcula la siguiente preferencia de tema (toggle de 2 estados respetando preferencia OS).
-   * @param {string|null} storedTheme 'dark' | 'light' | null
+   * @param {string|null} storedTheme
    * @param {boolean} systemPrefersDark
    * @returns {{ rendered: 'dark'|'light', stored: 'dark'|'light'|null, metaContent: string }}
    */
@@ -169,9 +130,6 @@
     return { rendered: target, stored: target, metaContent: target };
   }
 
-  // =========================================================================
-  // INTERFAZ DE NAVEGADOR (DOM)
-  // =========================================================================
   function initBrowserApp() {
     if (typeof document === 'undefined' || typeof window === 'undefined') return;
 
@@ -179,16 +137,10 @@
     const License = getLicense();
 
     const els = {
-      authGate: document.getElementById('authGate'),
-      authLoginForm: document.getElementById('authLoginForm'),
-      authPasswordInput: document.getElementById('authPasswordInput'),
-      togglePasswordBtn: document.getElementById('togglePasswordBtn'),
-      authLoginError: document.getElementById('authLoginError'),
       appShell: document.getElementById('appShell'),
       licenseStatusBadge: document.getElementById('licenseStatusBadge'),
       openLicensePanelBtn: document.getElementById('openLicensePanelBtn'),
       themeToggleBtn: document.getElementById('themeToggleBtn'),
-      logoutBtn: document.getElementById('logoutBtn'),
       licenseModal: document.getElementById('licenseModal'),
       licenseModalSubtitle: document.getElementById('licenseModalSubtitle'),
       closeLicenseModalBtn: document.getElementById('closeLicenseModalBtn'),
@@ -201,7 +153,6 @@
       licenseActivateForm: document.getElementById('licenseActivateForm'),
       licenseTokenInput: document.getElementById('licenseTokenInput'),
       licenseFeedback: document.getElementById('licenseFeedback'),
-      licenseLogoutBtn: document.getElementById('licenseLogoutBtn'),
       toastContainer: document.getElementById('toastContainer')
     };
 
@@ -219,7 +170,7 @@
       }, 3200);
     }
 
-    // 1. Políticas activas Anti-Tamper y congelamiento de configuración base (RF-7, RF-8, RF-9)
+    // 1. Políticas activas Anti-Tamper y congelamiento de configuración base
     Security.instalarProteccionesAntiTamper({
       doc: document,
       consoleObj: console,
@@ -270,7 +221,7 @@
       if (e.key === THEME_STORAGE_KEY) applyThemeFromStorage();
     });
 
-    // 3. Utilidades del diálogo nativo de licenciamiento
+    // 3. Diálogo nativo de licenciamiento
     function setLicenseFeedback(message, isSuccess) {
       if (!els.licenseFeedback) return;
       if (!message) {
@@ -366,7 +317,6 @@
       }
     }
 
-    // Bloqueo estricto de Esc y fallback de light-dismiss cuando el navegador no soporta closedby
     if (els.licenseModal) {
       els.licenseModal.addEventListener('cancel', (e) => {
         if (isBlockingLicense) {
@@ -377,7 +327,7 @@
 
       els.licenseModal.addEventListener('close', () => {
         els.licenseModal.returnValue = '';
-        if (isBlockingLicense && currentState && currentState.autenticado) {
+        if (isBlockingLicense) {
           setTimeout(() => openLicenseDialog(true), 0);
         }
       });
@@ -400,30 +350,12 @@
       }
     }
 
-    // 4. Renderizado de estado general
     function renderState(state) {
       currentState = state;
 
       if (els.licenseStatusBadge && state.licencia) {
         els.licenseStatusBadge.innerHTML = License.generarHtmlBadgeLicencia(state.licencia);
       }
-
-      if (state.vista === 'auth') {
-        isBlockingLicense = false;
-        closeLicenseDialog(true);
-        if (els.appShell) {
-          els.appShell.classList.add('hidden');
-          els.appShell.classList.remove('flex');
-        }
-        if (els.authGate) els.authGate.classList.remove('hidden');
-        if (els.authPasswordInput) {
-          els.authPasswordInput.value = '';
-          setTimeout(() => els.authPasswordInput.focus(), 40);
-        }
-        return;
-      }
-
-      if (els.authGate) els.authGate.classList.add('hidden');
 
       if (state.vista === 'license_blocked') {
         if (els.appShell) {
@@ -434,7 +366,6 @@
         return;
       }
 
-      // vista === 'app'
       isBlockingLicense = false;
       if (els.appShell) {
         els.appShell.classList.remove('hidden');
@@ -450,48 +381,6 @@
       renderState(state);
     }
 
-    // 5. Eventos de interacción
-    if (els.togglePasswordBtn && els.authPasswordInput) {
-      els.togglePasswordBtn.addEventListener('click', () => {
-        const isPassword = els.authPasswordInput.type === 'password';
-        els.authPasswordInput.type = isPassword ? 'text' : 'password';
-        els.togglePasswordBtn.textContent = isPassword ? 'Ocultar' : 'Ver';
-      });
-    }
-
-    if (els.authLoginForm) {
-      els.authLoginForm.addEventListener('submit', async (e) => {
-        e.preventDefault();
-        const rawPass = els.authPasswordInput ? els.authPasswordInput.value : '';
-        const res = await procesarInicioSesion(rawPass);
-
-        if (!res.ok) {
-          if (els.authLoginError) {
-            els.authLoginError.textContent = res.error;
-            els.authLoginError.classList.remove('hidden');
-          }
-          if (els.authPasswordInput) {
-            els.authPasswordInput.focus();
-            els.authPasswordInput.select();
-          }
-          return;
-        }
-
-        if (els.authLoginError) els.authLoginError.classList.add('hidden');
-        if (els.authPasswordInput) els.authPasswordInput.value = '';
-        renderState(res.estado);
-        showToast('🔐 Acceso concedido a Reservas-Calendario.');
-      });
-    }
-
-    async function handleLogout() {
-      const state = await procesarCierreSesion();
-      renderState(state);
-      showToast('Sesión cerrada correctamente.');
-    }
-
-    if (els.logoutBtn) els.logoutBtn.addEventListener('click', handleLogout);
-    if (els.licenseLogoutBtn) els.licenseLogoutBtn.addEventListener('click', handleLogout);
     if (els.themeToggleBtn) els.themeToggleBtn.addEventListener('click', toggleTheme);
 
     if (els.licenseStatusBadge) {
@@ -566,8 +455,6 @@
     THEME_STORAGE_KEY,
     APP_CONFIG,
     evaluarEstadoAplicacion,
-    procesarInicioSesion,
-    procesarCierreSesion,
     procesarActivacionLicencia,
     calcularSiguienteTema,
     initBrowserApp

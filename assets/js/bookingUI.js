@@ -30,6 +30,14 @@
     throw new Error('BookingStorage no disponible.');
   }
 
+  function getVenezuela() {
+    if (root && root.VenezuelaLocations) return root.VenezuelaLocations;
+    if (typeof module === 'object' && module.exports && typeof require === 'function') {
+      return require('./venezuelaLocations.js');
+    }
+    return null;
+  }
+
   function escapeHtml(str) {
     return String(str === null || str === undefined ? '' : str)
       .replace(/&/g, '&amp;')
@@ -52,9 +60,49 @@
     return 'Días';
   }
 
-  function formatearMonedaCLP(valor) {
-    const num = Number(valor) || 0;
-    return `$${Math.round(num).toLocaleString('es-CL')}`;
+  function formatearMonedaUSD(valor) {
+    const Domain = getDomain();
+    return Domain.formatearMonedaUSD(valor);
+  }
+
+  function obtenerUbicacionPropiedad(p) {
+    if (!p) return '';
+    const Domain = getDomain();
+    const est = Domain.obtenerEstadoGeoPropiedad(p);
+    return est ? `${p.ciudad}, ${est}` : String(p.ciudad || '');
+  }
+
+  function populateVenezuelaStateSelect(selectEl, includeAllOption, allLabel = 'Todos los Estados') {
+    const Ve = getVenezuela();
+    if (!selectEl || !Ve) return;
+    const currentVal = selectEl.value;
+    const estados = Ve.obtenerEstados();
+    const options = [];
+    if (includeAllOption) {
+      options.push(`<option value="todos">${escapeHtml(allLabel)}</option>`);
+    } else {
+      options.push('<option value="">Selecciona un Estado...</option>');
+    }
+    for (const est of estados) {
+      options.push(`<option value="${escapeHtml(est)}">${escapeHtml(est)}</option>`);
+    }
+    selectEl.innerHTML = options.join('');
+    if (currentVal && (currentVal === 'todos' || estados.includes(currentVal))) {
+      selectEl.value = currentVal;
+    }
+  }
+
+  function populateCityDatalist(datalistEl, selectedState) {
+    const Ve = getVenezuela();
+    if (!datalistEl || !Ve) return;
+    let cities = [];
+    if (selectedState && selectedState !== 'todos') {
+      cities = Ve.obtenerCiudadesPorEstado(selectedState);
+    } else {
+      cities = Ve.obtenerTodasLasCiudades().map(item => item.ciudad);
+    }
+    const unique = Array.from(new Set(cities));
+    datalistEl.innerHTML = unique.map(c => `<option value="${escapeHtml(c)}"></option>`).join('');
   }
 
   function obtenerHoyISO() {
@@ -219,6 +267,7 @@
     const modeIndBtn = document.getElementById('heatmapModeIndividualBtn');
     const propWrap = document.getElementById('heatmapPropertySelectWrap');
     const typeWrap = document.getElementById('heatmapFilterTypeWrap');
+    const stateWrap = document.getElementById('heatmapFilterStateWrap');
     const locWrap = document.getElementById('heatmapFilterLocationWrap');
     const summaryEl = document.getElementById('heatmapSummaryCards');
     const monthsEl = document.getElementById('heatmapMonthsRow');
@@ -239,11 +288,13 @@
     }
     if (propWrap) propWrap.classList.toggle('hidden', !isInd);
     if (typeWrap) typeWrap.classList.toggle('hidden', isInd);
+    if (stateWrap) stateWrap.classList.toggle('hidden', isInd);
     if (locWrap) locWrap.classList.toggle('hidden', isInd);
 
     renderPropertySelectorForHeatmap();
 
     const filterTypeEl = document.getElementById('heatmapFilterType');
+    const filterStateEl = document.getElementById('heatmapFilterState');
     const filterLocEl = document.getElementById('heatmapFilterLocation');
 
     const mapData = Domain.construirMapaCalorAnual({
@@ -252,6 +303,7 @@
       propiedadId: selectedPropertyId,
       filtros: {
         tipo: filterTypeEl ? filterTypeEl.value : 'todos',
+        estadoGeo: filterStateEl ? filterStateEl.value : 'todos',
         ubicacion: filterLocEl ? filterLocEl.value : ''
       },
       propiedades: properties,
@@ -347,12 +399,14 @@
 
     const estadoEl = document.getElementById('propFilterStatus');
     const tipoEl = document.getElementById('propFilterType');
+    const stateGeoEl = document.getElementById('propFilterState');
     const locEl = document.getElementById('propFilterLocation');
     const txtEl = document.getElementById('propFilterText');
 
     const filtered = Domain.filtrarPropiedades(properties, {
       estado: estadoEl ? estadoEl.value : 'activas',
       tipo: tipoEl ? tipoEl.value : 'todos',
+      estadoGeo: stateGeoEl ? stateGeoEl.value : 'todos',
       ubicacion: locEl ? locEl.value : '',
       texto: txtEl ? txtEl.value : ''
     });
@@ -380,16 +434,16 @@
               <div>
                 <h3 class="font-bold text-sm sm:text-base">${escapeHtml(p.nombre)}</h3>
                 <p class="text-xs" style="color: var(--text-secondary);">
-                  ${etiquetaTipoPropiedad(p.tipo)} · ${escapeHtml(p.ciudad)}, ${escapeHtml(p.region)} · Cap. ${p.capacidad} pers.
+                  ${etiquetaTipoPropiedad(p.tipo)} · ${escapeHtml(obtenerUbicacionPropiedad(p))} · Cap. ${p.capacidad} pers.
                 </p>
               </div>
               ${badgeEstado}
             </div>
             ${p.direccion ? `<p class="text-xs" style="color: var(--text-secondary);">📍 ${escapeHtml(p.direccion)}</p>` : ''}
             <div class="flex flex-wrap gap-2 text-xs pt-1">
-              <span class="px-2 py-0.5 rounded bg-white/70 dark:bg-slate-900/60 border" style="border-color: var(--border-color);">Día: <strong>${formatearMonedaCLP(p.tarifaDia)}</strong></span>
-              <span class="px-2 py-0.5 rounded bg-white/70 dark:bg-slate-900/60 border" style="border-color: var(--border-color);">Semana: <strong>${formatearMonedaCLP(p.tarifaSemana)}</strong></span>
-              <span class="px-2 py-0.5 rounded bg-white/70 dark:bg-slate-900/60 border" style="border-color: var(--border-color);">Mes: <strong>${formatearMonedaCLP(p.tarifaMes)}</strong></span>
+              <span class="px-2 py-0.5 rounded bg-white/70 dark:bg-slate-900/60 border" style="border-color: var(--border-color);">Día: <strong>${formatearMonedaUSD(p.tarifaDia)}</strong></span>
+              <span class="px-2 py-0.5 rounded bg-white/70 dark:bg-slate-900/60 border" style="border-color: var(--border-color);">Semana: <strong>${formatearMonedaUSD(p.tarifaSemana)}</strong></span>
+              <span class="px-2 py-0.5 rounded bg-white/70 dark:bg-slate-900/60 border" style="border-color: var(--border-color);">Mes: <strong>${formatearMonedaUSD(p.tarifaMes)}</strong></span>
             </div>
             ${p.notas ? `<p class="text-xs italic pt-1" style="color: var(--text-secondary);">${escapeHtml(p.notas)}</p>` : ''}
             <p class="text-[11px]" style="color: var(--text-secondary);">Reservas vigentes registradas: <strong>${totalRes}</strong></p>
@@ -455,7 +509,7 @@
           <div><span style="color: var(--text-secondary);">Check-in:</span><br><strong class="font-mono">${escapeHtml(reserva.checkIn)}</strong></div>
           <div><span style="color: var(--text-secondary);">Check-out:</span><br><strong class="font-mono">${escapeHtml(reserva.checkOut)}</strong> (${noches}n)</div>
           <div><span style="color: var(--text-secondary);">Modalidad:</span><br><strong>${etiquetaModalidad(reserva.modalidad)}</strong></div>
-          <div><span style="color: var(--text-secondary);">Monto / Abono:</span><br><strong>${formatearMonedaCLP(reserva.montoEstimado)}</strong> / ${formatearMonedaCLP(reserva.abono)}</div>
+          <div><span style="color: var(--text-secondary);">Monto / Abono:</span><br><strong>${formatearMonedaUSD(reserva.montoEstimado)}</strong> / ${formatearMonedaUSD(reserva.abono)}</div>
         </div>
 
         ${reserva.fechaLimiteConfirmacion ? `<p class="text-xs ${isOverdue ? 'text-rose-600 dark:text-rose-400 font-semibold' : ''}">⏰ Fecha límite de confirmación: ${escapeHtml(reserva.fechaLimiteConfirmacion)}</p>` : ''}
@@ -484,7 +538,7 @@
 
     if (heatmapMode === 'individual') {
       const prop = properties.find(p => p.id === selectedPropertyId);
-      if (subEl) subEl.textContent = prop ? `${prop.nombre} — ${prop.ciudad}, ${prop.region}` : '';
+      if (subEl) subEl.textContent = prop ? `${prop.nombre} — ${obtenerUbicacionPropiedad(prop)}` : '';
 
       const item = celda.ocupadas[0] || celda.comprometidas[0] || null;
       if (item) {
@@ -561,7 +615,7 @@
     if (!modal || !bodyEl) return;
 
     if (titleEl) titleEl.textContent = 'Detalle de Reservación';
-    if (subEl) subEl.textContent = prop ? `${prop.nombre} — ${prop.ciudad}, ${prop.region}` : '';
+    if (subEl) subEl.textContent = prop ? `${prop.nombre} — ${obtenerUbicacionPropiedad(prop)}` : '';
     bodyEl.innerHTML = renderBookingCardHtml(reserva, prop);
     openDialogSafe(modal);
   }
@@ -572,14 +626,28 @@
     const errEl = document.getElementById('propertyFormError');
     if (!modal) return;
 
+    const Domain = getDomain();
     if (errEl) { errEl.classList.add('hidden'); errEl.textContent = ''; }
-    if (titleEl) titleEl.textContent = prop ? 'Editar Propiedad' : 'Nueva Propiedad';
+    if (titleEl) titleEl.textContent = prop ? 'Editar Propiedad' : 'Nueva Propiedad en Venezuela';
 
+    const estadoSelect = document.getElementById('propEstadoInput');
+    populateVenezuelaStateSelect(estadoSelect, false);
+
+    const estadoActual = prop ? Domain.obtenerEstadoGeoPropiedad(prop) : '';
     document.getElementById('propIdInput').value = prop ? prop.id : '';
     document.getElementById('propNombreInput').value = prop ? prop.nombre : '';
     document.getElementById('propTipoInput').value = prop ? prop.tipo : 'apartamento';
+    if (estadoSelect) {
+      if (estadoActual && !Array.from(estadoSelect.options).some(o => o.value === estadoActual)) {
+        const extraOpt = document.createElement('option');
+        extraOpt.value = estadoActual;
+        extraOpt.textContent = estadoActual;
+        estadoSelect.appendChild(extraOpt);
+      }
+      estadoSelect.value = estadoActual;
+    }
+    populateCityDatalist(document.getElementById('propCiudadDatalist'), estadoActual);
     document.getElementById('propCiudadInput').value = prop ? prop.ciudad : '';
-    document.getElementById('propRegionInput').value = prop ? prop.region : '';
     document.getElementById('propDireccionInput').value = prop ? (prop.direccion || '') : '';
     document.getElementById('propCapacidadInput').value = prop ? prop.capacidad : 2;
     document.getElementById('propTarifaDiaInput').value = prop ? prop.tarifaDia : 0;
@@ -607,7 +675,7 @@
     if (Number.isFinite(noches) && noches >= 1) {
       const prop = properties.find(p => p.id === propId);
       const refMonto = Domain.calcularMontoReferencial(prop, noches, modalidad);
-      summaryEl.textContent = `${noches} ${noches === 1 ? 'noche' : 'noches'} (modelo BNB)${refMonto > 0 ? ` · Tarifa referencial: ${formatearMonedaCLP(refMonto)}` : ''}`;
+      summaryEl.textContent = `${noches} ${noches === 1 ? 'noche' : 'noches'} (modelo BNB)${refMonto > 0 ? ` · Tarifa referencial: ${formatearMonedaUSD(refMonto)}` : ''}`;
     } else {
       summaryEl.textContent = 'Modelo BNB: la fecha de check-out debe ser posterior al check-in (mín. 1 noche).';
     }
@@ -699,6 +767,7 @@
     const checkIn = document.getElementById('availCheckIn').value;
     const checkOut = document.getElementById('availCheckOut').value;
     const tipo = document.getElementById('availType').value;
+    const estadoGeo = document.getElementById('availState') ? document.getElementById('availState').value : 'todos';
     const ubicacion = document.getElementById('availLocation').value;
     const capacidadMinima = document.getElementById('availCapacity').value;
     const errEl = document.getElementById('availabilityError');
@@ -708,6 +777,7 @@
       checkIn,
       checkOut,
       tipo,
+      estadoGeo,
       ubicacion,
       capacidadMinima
     });
@@ -747,11 +817,11 @@
                   <span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-100 text-emerald-800 dark:bg-emerald-950/70 dark:text-emerald-300">Libre 100%</span>
                 </div>
                 <p class="text-xs mt-0.5" style="color: var(--text-secondary);">
-                  ${etiquetaTipoPropiedad(p.tipo)} · ${escapeHtml(p.ciudad)}, ${escapeHtml(p.region)} · Cap. ${p.capacidad} pers.
+                  ${etiquetaTipoPropiedad(p.tipo)} · ${escapeHtml(obtenerUbicacionPropiedad(p))} · Cap. ${p.capacidad} pers.
                 </p>
                 <p class="text-xs mt-2">
-                  Tarifa día: <strong>${formatearMonedaCLP(p.tarifaDia)}</strong>
-                  ${refEst > 0 ? ` · Estimado ${res.noches}n: <strong>${formatearMonedaCLP(refEst)}</strong>` : ''}
+                  Tarifa día: <strong>${formatearMonedaUSD(p.tarifaDia)}</strong>
+                  ${refEst > 0 ? ` · Estimado ${res.noches}n: <strong>${formatearMonedaUSD(refEst)}</strong>` : ''}
                 </p>
               </div>
               <button type="button" data-action="book-available" data-prop-id="${escapeHtml(p.id)}" data-checkin="${escapeHtml(checkIn)}" data-checkout="${escapeHtml(checkOut)}" class="btn-primary w-full py-2 text-xs sm:text-sm cursor-pointer">
@@ -788,6 +858,45 @@
     if (btnEmptyProp) btnEmptyProp.addEventListener('click', () => openPropertyModal(null));
     const btnNewBooking = document.getElementById('btnNewBookingGlobal');
     if (btnNewBooking) btnNewBooking.addEventListener('click', () => openBookingModal({}));
+
+    // Poblar selectores de Estados y Ciudades de Venezuela (Spec 003)
+    const hmStateSel = document.getElementById('heatmapFilterState');
+    const availStateSel = document.getElementById('availState');
+    const propFilterStateSel = document.getElementById('propFilterState');
+    const propEstadoFormSel = document.getElementById('propEstadoInput');
+
+    populateVenezuelaStateSelect(hmStateSel, true, 'Todos los Estados');
+    populateVenezuelaStateSelect(availStateSel, true, 'Todos');
+    populateVenezuelaStateSelect(propFilterStateSel, true, 'Todos los Estados');
+    populateVenezuelaStateSelect(propEstadoFormSel, false);
+
+    populateCityDatalist(document.getElementById('heatmapCityDatalist'), 'todos');
+    populateCityDatalist(document.getElementById('availCityDatalist'), 'todos');
+    populateCityDatalist(document.getElementById('propFilterCityDatalist'), 'todos');
+    populateCityDatalist(document.getElementById('propCiudadDatalist'), '');
+
+    if (hmStateSel) {
+      hmStateSel.addEventListener('change', () => {
+        populateCityDatalist(document.getElementById('heatmapCityDatalist'), hmStateSel.value);
+        renderHeatmap();
+      });
+    }
+    if (availStateSel) {
+      availStateSel.addEventListener('change', () => {
+        populateCityDatalist(document.getElementById('availCityDatalist'), availStateSel.value);
+      });
+    }
+    if (propFilterStateSel) {
+      propFilterStateSel.addEventListener('change', () => {
+        populateCityDatalist(document.getElementById('propFilterCityDatalist'), propFilterStateSel.value);
+        renderPropertiesList();
+      });
+    }
+    if (propEstadoFormSel) {
+      propEstadoFormSel.addEventListener('change', () => {
+        populateCityDatalist(document.getElementById('propCiudadDatalist'), propEstadoFormSel.value);
+      });
+    }
 
     // Controles del Mapa de Calor
     const modeConsol = document.getElementById('heatmapModeConsolidatedBtn');
@@ -980,8 +1089,8 @@
         const payload = {
           nombre: document.getElementById('propNombreInput').value,
           tipo: document.getElementById('propTipoInput').value,
+          estado: document.getElementById('propEstadoInput').value,
           ciudad: document.getElementById('propCiudadInput').value,
-          region: document.getElementById('propRegionInput').value,
           direccion: document.getElementById('propDireccionInput').value,
           capacidad: document.getElementById('propCapacidadInput').value,
           tarifaDia: document.getElementById('propTarifaDiaInput').value,
@@ -1160,7 +1269,7 @@
     mount,
     refresh,
     etiquetaTipoPropiedad,
-    formatearMonedaCLP,
+    formatearMonedaUSD,
     construirTooltipCelda
   });
 }));

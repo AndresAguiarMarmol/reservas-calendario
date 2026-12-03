@@ -24,8 +24,8 @@
     })();
   </script>
 
-  <title>Reservas-Calendario | Acceso y Gestión</title>
-  <meta name="description" content="Aplicación web de Reservas y Calendario con acceso criptográfico protegido y licenciamiento offline.">
+  <title>Reservas-Calendario | Gestión de Ocupación — Venezuela</title>
+  <meta name="description" content="Aplicación web de Reservas y Calendario para propiedades en Venezuela con Mapa de Calor tipo GitHub y licenciamiento offline.">
   <meta name="author" content="Andres Aguiar V">
 
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -52,69 +52,7 @@
 <body class="min-h-screen flex flex-col">
 
   <!-- =========================================================================
-       PUERTA DE ACCESO OBLIGATORIA (RF-1 a RF-6)
-       ========================================================================= -->
-  <section id="authGate" aria-labelledby="authGateTitle"
-    class="min-h-screen flex flex-col items-center justify-center p-4 sm:p-6">
-    <div class="surface-card w-full max-w-md p-6 sm:p-8">
-      <div class="flex flex-col items-center text-center mb-6">
-        <div class="w-14 h-14 rounded-2xl bg-blue-600/10 dark:bg-blue-500/20 text-blue-600 dark:text-blue-400 flex items-center justify-center text-2xl mb-3" aria-hidden="true">
-          🔐
-        </div>
-        <h1 id="authGateTitle" class="text-xl sm:text-2xl font-extrabold tracking-tight">
-          Reservas-Calendario
-        </h1>
-        <p class="text-sm mt-1" style="color: var(--text-secondary);">
-          Acceso protegido. Ingresa la clave maestra para continuar.
-        </p>
-      </div>
-
-      <form id="authLoginForm" class="space-y-4" novalidate>
-        <div>
-          <label for="authPasswordInput" class="block text-sm font-semibold mb-1.5">
-            Clave de acceso
-          </label>
-          <div class="relative">
-            <input
-              type="password"
-              id="authPasswordInput"
-              name="password"
-              autocomplete="current-password"
-              placeholder="Ingresa tu clave maestra"
-              required
-              autofocus
-              class="w-full rounded-lg border px-3.5 py-2.5 pr-12 text-sm bg-transparent"
-              style="border-color: var(--border-color);"
-            >
-            <button
-              type="button"
-              id="togglePasswordBtn"
-              aria-label="Mostrar u ocultar clave"
-              class="absolute right-2 top-1/2 -translate-y-1/2 px-2 py-1 text-xs font-medium rounded-md hover:opacity-80"
-              style="color: var(--text-secondary);"
-            >
-              Ver
-            </button>
-          </div>
-        </div>
-
-        <p id="authLoginError" role="alert" aria-live="polite"
-          class="hidden text-sm font-medium text-rose-600 dark:text-rose-400 bg-rose-50 dark:bg-rose-950/50 border border-rose-200 dark:border-rose-800 rounded-lg px-3 py-2">
-        </p>
-
-        <button type="submit" class="btn-primary w-full py-2.5 px-4 text-sm cursor-pointer">
-          Ingresar a Reservas-Calendario
-        </button>
-      </form>
-
-      <p class="text-xs text-center mt-5" style="color: var(--text-secondary);">
-        Verificación criptográfica local SHA-256 · Operación 100% offline
-      </p>
-    </div>
-  </section>
-
-  <!-- =========================================================================
-       CASCARÓN PRINCIPAL DE LA APLICACIÓN (RF-19)
+       CASCARÓN PRINCIPAL DE LA APLICACIÓN (Acceso directo gobernado por Licencia)
        ========================================================================= -->
   <div id="appShell" class="hidden min-h-screen flex-col flex-1">
     <header class="header-bar sticky top-0 z-30">
@@ -125,7 +63,7 @@
           </span>
           <div class="min-w-0">
             <p class="font-bold text-sm sm:text-base leading-tight truncate">Reservas-Calendario</p>
-            <p class="text-[11px] truncate" style="color: var(--text-secondary);">Gestión de Citas y Agenda</p>
+            <p class="text-[11px] truncate" style="color: var(--text-secondary);">Propiedades y Ocupación · Venezuela (USD)</p>
           </div>
         </div>
 
@@ -148,24 +86,13 @@
           >
             🌓
           </button>
-
-          <button
-            type="button"
-            id="logoutBtn"
-            aria-label="Cerrar sesión"
-            title="Cerrar sesión"
-            class="px-2.5 sm:px-3 py-1.5 rounded-lg border border-rose-200 dark:border-rose-800 text-rose-700 dark:text-rose-300 bg-rose-50/70 dark:bg-rose-950/40 text-xs sm:text-sm font-semibold cursor-pointer hover:opacity-90 transition-opacity"
-          >
-            <span class="hidden sm:inline">Cerrar sesión</span>
-            <span class="sm:hidden">Salir</span>
-          </button>
         </div>
       </div>
     </header>
 
     <main class="flex-1 max-w-6xl w-full mx-auto px-3 sm:px-6 py-5 sm:py-7 space-y-5">
 
-      <!-- Banner de alertas para reservaciones comprometidas vencidas (RF-21) -->
+      <!-- Banner de alertas para reservaciones comprometidas vencidas -->
       <section id="expiredCommittedBanner" class="hidden rounded-xl border border-amber-300 dark:border-amber-700 bg-amber-50 dark:bg-amber-950/50 p-4" role="status" aria-live="polite">
         <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-2">
           <div class="flex items-center gap-2">
@@ -209,12 +136,12 @@
       </div>
 
       <!-- ===================================================================
-           PESTAÑA 1: MAPA DE CALOR ANUAL TIPO GITHUB (RF-6 a RF-12)
+           PESTAÑA 1: MAPA DE CALOR ANUAL TIPO GITHUB
            =================================================================== -->
       <section id="panelHeatmap" role="tabpanel" aria-labelledby="tabBtnHeatmap" class="surface-card p-4 sm:p-6 space-y-5">
         <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4 border-b pb-4" style="border-color: var(--border-color);">
           <div>
-            <h1 class="text-lg sm:text-xl font-extrabold tracking-tight">Mapa de Calor de Ocupación Anual</h1>
+            <h1 class="text-lg sm:text-xl font-extrabold tracking-tight">Mapa de Calor de Ocupación Anual — Venezuela</h1>
             <p class="text-xs sm:text-sm mt-0.5" style="color: var(--text-secondary);">
               Haz clic sobre cualquier día para inspeccionar reservas, confirmar pagos o agendar un nuevo cliente.
             </p>
@@ -238,9 +165,9 @@
           </div>
         </div>
 
-        <!-- Filtros contextuales del mapa -->
+        <!-- Filtros contextuales del mapa (Estados y Ciudades de Venezuela) -->
         <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
-          <div id="heatmapPropertySelectWrap" class="hidden sm:col-span-2">
+          <div id="heatmapPropertySelectWrap" class="hidden sm:col-span-3">
             <label for="heatmapPropertySelect" class="block text-xs font-semibold mb-1">Propiedad seleccionada</label>
             <select id="heatmapPropertySelect" class="form-input"></select>
           </div>
@@ -255,19 +182,27 @@
             </select>
           </div>
 
+          <div id="heatmapFilterStateWrap">
+            <label for="heatmapFilterState" class="block text-xs font-semibold mb-1">Estado (Venezuela)</label>
+            <select id="heatmapFilterState" class="form-input">
+              <option value="todos">Todos los Estados</option>
+            </select>
+          </div>
+
           <div id="heatmapFilterLocationWrap">
-            <label for="heatmapFilterLocation" class="block text-xs font-semibold mb-1">Ciudad o Región</label>
-            <input type="text" id="heatmapFilterLocation" class="form-input" placeholder="Ej: Viña del Mar, Santiago, Pucón...">
+            <label for="heatmapFilterLocation" class="block text-xs font-semibold mb-1">Ciudad</label>
+            <input type="text" id="heatmapFilterLocation" list="heatmapCityDatalist" class="form-input" placeholder="Ej: Caracas, Lechería, Porlamar, Mérida...">
+            <datalist id="heatmapCityDatalist"></datalist>
           </div>
         </div>
 
-        <!-- Métricas resumen del período visible (RF-10) -->
+        <!-- Métricas resumen del período visible -->
         <div id="heatmapSummaryCards" class="grid grid-cols-2 lg:grid-cols-4 gap-3"></div>
 
         <!-- Grilla anual tipo GitHub -->
         <div class="rounded-xl border p-3 sm:p-4" style="border-color: var(--border-color); background-color: var(--bg-primary);">
           <div id="heatmapEmptyNotice" class="hidden text-center py-6 space-y-2">
-            <p class="text-sm font-semibold">Aún no hay propiedades registradas en tu portafolio.</p>
+            <p class="text-sm font-semibold">Aún no hay propiedades registradas en tu portafolio de Venezuela.</p>
             <p class="text-xs" style="color: var(--text-secondary);">Registra tu primer apartamento, casa o local para comenzar a visualizar la ocupación.</p>
             <button type="button" id="btnEmptyCreateProperty" class="btn-primary px-4 py-2 text-xs cursor-pointer mt-1">
               + Registrar primera propiedad
@@ -314,17 +249,17 @@
       </section>
 
       <!-- ===================================================================
-           PESTAÑA 2: CONSULTA DE DISPONIBILIDAD PARA NUEVOS CLIENTES (RF-13 a RF-15)
+           PESTAÑA 2: CONSULTA DE DISPONIBILIDAD PARA NUEVOS CLIENTES
            =================================================================== -->
       <section id="panelAvailability" role="tabpanel" aria-labelledby="tabBtnAvailability" class="hidden surface-card p-4 sm:p-6 space-y-5">
         <div class="border-b pb-4" style="border-color: var(--border-color);">
-          <h2 class="text-lg sm:text-xl font-extrabold tracking-tight">Consultar Disponibilidad para Nuevos Clientes</h2>
+          <h2 class="text-lg sm:text-xl font-extrabold tracking-tight">Consultar Disponibilidad en Venezuela</h2>
           <p class="text-xs sm:text-sm mt-0.5" style="color: var(--text-secondary);">
-            Muestra exclusivamente propiedades activas 100% libres en todas las noches del rango (modelo BNB: el día de check-out queda libre para un nuevo check-in).
+            Muestra exclusivamente propiedades activas 100% libres en todas las noches del rango (modelo BNB: el día de check-out queda libre para un nuevo check-in). Tarifas en USD.
           </p>
         </div>
 
-        <form id="availabilityForm" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3 items-end" novalidate>
+        <form id="availabilityForm" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-7 gap-3 items-end" novalidate>
           <div>
             <label for="availCheckIn" class="block text-xs font-semibold mb-1">Check-in *</label>
             <input type="date" id="availCheckIn" class="form-input" required>
@@ -343,8 +278,15 @@
             </select>
           </div>
           <div>
-            <label for="availLocation" class="block text-xs font-semibold mb-1">Ciudad / Región</label>
-            <input type="text" id="availLocation" class="form-input" placeholder="Ej: Valparaíso">
+            <label for="availState" class="block text-xs font-semibold mb-1">Estado</label>
+            <select id="availState" class="form-input">
+              <option value="todos">Todos</option>
+            </select>
+          </div>
+          <div>
+            <label for="availLocation" class="block text-xs font-semibold mb-1">Ciudad</label>
+            <input type="text" id="availLocation" list="availCityDatalist" class="form-input" placeholder="Ej: Valencia">
+            <datalist id="availCityDatalist"></datalist>
           </div>
           <div>
             <label for="availCapacity" class="block text-xs font-semibold mb-1">Capacidad mín.</label>
@@ -363,14 +305,14 @@
       </section>
 
       <!-- ===================================================================
-           PESTAÑA 3: POOL DE PROPIEDADES (RF-1 a RF-5)
+           PESTAÑA 3: POOL DE PROPIEDADES EN VENEZUELA
            =================================================================== -->
       <section id="panelProperties" role="tabpanel" aria-labelledby="tabBtnProperties" class="hidden surface-card p-4 sm:p-6 space-y-5">
         <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 border-b pb-4" style="border-color: var(--border-color);">
           <div>
-            <h2 class="text-lg sm:text-xl font-extrabold tracking-tight">Pool de Propiedades</h2>
+            <h2 class="text-lg sm:text-xl font-extrabold tracking-tight">Pool de Propiedades — Venezuela</h2>
             <p class="text-xs sm:text-sm mt-0.5" style="color: var(--text-secondary);">
-              Apartamentos, casas y locales en todo el país. Las propiedades con historial se archivan para conservar trazabilidad.
+              Apartamentos, casas y locales en los 23 Estados, Distrito Capital y Dependencias Federales. Las propiedades con historial se archivan para conservar trazabilidad.
             </p>
           </div>
           <button type="button" id="btnNewProperty" class="btn-primary px-4 py-2 text-sm cursor-pointer self-start sm:self-center">
@@ -378,9 +320,9 @@
           </button>
         </div>
 
-        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
           <div>
-            <label for="propFilterStatus" class="block text-xs font-semibold mb-1">Estado</label>
+            <label for="propFilterStatus" class="block text-xs font-semibold mb-1">Estado operativo</label>
             <select id="propFilterStatus" class="form-input">
               <option value="activas">Activas</option>
               <option value="archivadas">Archivadas</option>
@@ -397,8 +339,15 @@
             </select>
           </div>
           <div>
-            <label for="propFilterLocation" class="block text-xs font-semibold mb-1">Ciudad / Región</label>
-            <input type="text" id="propFilterLocation" class="form-input" placeholder="Filtrar ubicación...">
+            <label for="propFilterState" class="block text-xs font-semibold mb-1">Estado (Venezuela)</label>
+            <select id="propFilterState" class="form-input">
+              <option value="todos">Todos los Estados</option>
+            </select>
+          </div>
+          <div>
+            <label for="propFilterLocation" class="block text-xs font-semibold mb-1">Ciudad</label>
+            <input type="text" id="propFilterLocation" list="propFilterCityDatalist" class="form-input" placeholder="Filtrar ciudad...">
+            <datalist id="propFilterCityDatalist"></datalist>
           </div>
           <div>
             <label for="propFilterText" class="block text-xs font-semibold mb-1">Buscar</label>
@@ -410,7 +359,7 @@
       </section>
 
       <!-- ===================================================================
-           PESTAÑA 4: RESPALDO PORTÁTIL MANUAL (RF-24)
+           PESTAÑA 4: RESPALDO PORTÁTIL MANUAL
            =================================================================== -->
       <section id="panelBackup" role="tabpanel" aria-labelledby="tabBtnBackup" class="hidden surface-card p-4 sm:p-6 space-y-5">
         <div class="border-b pb-4" style="border-color: var(--border-color);">
@@ -452,13 +401,13 @@
 
     <footer class="app-footer py-4 px-4 mt-auto">
       <div class="max-w-6xl mx-auto">
-        <div class="footer-credits" id="footerCredits">"Análisis/Diseño de Andres Aguiar V", 2026 12 002, "Santiago de Chile Contacto <a href="tel:+56933395447" class="dev-link">+56933395447</a> - Whatsapp <a href="https://wa.me/56933395447" target="_blank" rel="noopener noreferrer" class="dev-link">+56933395447</a>"</div>
+        <div class="footer-credits" id="footerCredits">"Análisis/Diseño de Andres Aguiar V", 2026 12 003, "Santiago de Chile Contacto <a href="tel:+56933395447" class="dev-link">+56933395447</a> - Whatsapp <a href="https://wa.me/56933395447" target="_blank" rel="noopener noreferrer" class="dev-link">+56933395447</a>"</div>
       </div>
     </footer>
   </div>
 
   <!-- =========================================================================
-       DIALOG NATIVO DE LICENCIAMIENTO Y BLOQUEO OFFLINE (RF-10 a RF-18)
+       DIALOG NATIVO DE LICENCIAMIENTO Y BLOQUEO OFFLINE
        ========================================================================= -->
   <dialog id="licenseModal" class="app-dialog" aria-labelledby="licenseModalTitle">
     <div class="p-5 sm:p-6">
@@ -501,7 +450,7 @@
             <input
               type="email"
               id="licenseEmailInput"
-              placeholder="tu.correo@ejemplo.cl"
+              placeholder="tu.correo@ejemplo.ve"
               class="w-full rounded-lg border px-3 py-2 text-sm bg-transparent"
               style="border-color: var(--border-color);"
             >
@@ -557,29 +506,20 @@
 
           <p id="licenseFeedback" role="alert" aria-live="polite" class="hidden text-xs font-medium rounded-lg px-3 py-2 border"></p>
 
-          <div class="flex flex-col sm:flex-row gap-2">
-            <button
-              type="submit"
-              id="activateLicenseBtn"
-              class="btn-primary flex-1 py-2.5 px-4 text-sm cursor-pointer"
-            >
-              Activar Licencia
-            </button>
-            <button
-              type="button"
-              id="licenseLogoutBtn"
-              class="px-4 py-2.5 rounded-lg border border-rose-200 dark:border-rose-800 text-rose-700 dark:text-rose-300 text-sm font-semibold cursor-pointer hover:opacity-90"
-            >
-              Cerrar sesión
-            </button>
-          </div>
+          <button
+            type="submit"
+            id="activateLicenseBtn"
+            class="btn-primary w-full py-2.5 px-4 text-sm cursor-pointer"
+          >
+            Activar Licencia
+          </button>
         </form>
       </div>
     </div>
   </dialog>
 
   <!-- =========================================================================
-       DIALOG NATIVO: DETALLE DEL DÍA / RESERVACIÓN (RF-11, RF-12, RF-19, RF-20, RF-23)
+       DIALOG NATIVO: DETALLE DEL DÍA / RESERVACIÓN
        ========================================================================= -->
   <dialog id="dayDetailModal" class="app-dialog app-dialog-lg" closedby="any" aria-labelledby="dayDetailTitle">
     <div class="p-5 sm:p-6 space-y-4">
@@ -595,12 +535,12 @@
   </dialog>
 
   <!-- =========================================================================
-       DIALOG NATIVO: CREAR / EDITAR PROPIEDAD (RF-1 a RF-3)
+       DIALOG NATIVO: CREAR / EDITAR PROPIEDAD (ESTADOS Y CIUDADES DE VENEZUELA)
        ========================================================================= -->
   <dialog id="propertyFormModal" class="app-dialog app-dialog-lg" closedby="any" aria-labelledby="propertyFormTitle">
     <div class="p-5 sm:p-6 space-y-4">
       <div class="flex items-start justify-between gap-3 border-b pb-3" style="border-color: var(--border-color);">
-        <h1 id="propertyFormTitle" class="text-lg font-extrabold tracking-tight">Nueva Propiedad</h1>
+        <h1 id="propertyFormTitle" class="text-lg font-extrabold tracking-tight">Nueva Propiedad en Venezuela</h1>
         <button type="button" id="closePropertyFormBtn" aria-label="Cerrar formulario de propiedad" class="px-2.5 py-1 rounded-lg border text-sm font-semibold cursor-pointer hover:opacity-80" style="border-color: var(--border-color);">✕</button>
       </div>
 
@@ -610,7 +550,7 @@
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div>
             <label for="propNombreInput" class="block text-xs font-semibold mb-1">Nombre / Código *</label>
-            <input type="text" id="propNombreInput" class="form-input" placeholder="Ej: Depto Costanera 402" required autofocus>
+            <input type="text" id="propNombreInput" class="form-input" placeholder="Ej: Apto El Morro 4B" required autofocus>
           </div>
           <div>
             <label for="propTipoInput" class="block text-xs font-semibold mb-1">Tipo *</label>
@@ -621,36 +561,39 @@
             </select>
           </div>
           <div>
-            <label for="propCiudadInput" class="block text-xs font-semibold mb-1">Ciudad / Comuna *</label>
-            <input type="text" id="propCiudadInput" class="form-input" placeholder="Ej: Viña del Mar" required>
+            <label for="propEstadoInput" class="block text-xs font-semibold mb-1">Estado (Venezuela) *</label>
+            <select id="propEstadoInput" class="form-input" required>
+              <option value="">Selecciona un Estado...</option>
+            </select>
           </div>
           <div>
-            <label for="propRegionInput" class="block text-xs font-semibold mb-1">Región *</label>
-            <input type="text" id="propRegionInput" class="form-input" placeholder="Ej: Valparaíso" required>
+            <label for="propCiudadInput" class="block text-xs font-semibold mb-1">Ciudad *</label>
+            <input type="text" id="propCiudadInput" list="propCiudadDatalist" class="form-input" placeholder="Ej: Caracas, Lechería, Porlamar..." required>
+            <datalist id="propCiudadDatalist"></datalist>
           </div>
           <div class="sm:col-span-2">
-            <label for="propDireccionInput" class="block text-xs font-semibold mb-1">Dirección exacta</label>
-            <input type="text" id="propDireccionInput" class="form-input" placeholder="Calle, número, referencia">
+            <label for="propDireccionInput" class="block text-xs font-semibold mb-1">Dirección exacta / Urbanización</label>
+            <input type="text" id="propDireccionInput" class="form-input" placeholder="Av., calle, urbanización, edificio, referencia">
           </div>
           <div>
             <label for="propCapacidadInput" class="block text-xs font-semibold mb-1">Capacidad (personas)</label>
             <input type="number" id="propCapacidadInput" min="1" step="1" value="2" class="form-input">
           </div>
           <div>
-            <label for="propTarifaDiaInput" class="block text-xs font-semibold mb-1">Tarifa por día ($)</label>
-            <input type="number" id="propTarifaDiaInput" min="0" step="1000" value="0" class="form-input">
+            <label for="propTarifaDiaInput" class="block text-xs font-semibold mb-1">Tarifa por día (USD $)</label>
+            <input type="number" id="propTarifaDiaInput" min="0" step="1" value="0" class="form-input">
           </div>
           <div>
-            <label for="propTarifaSemanaInput" class="block text-xs font-semibold mb-1">Tarifa por semana ($)</label>
-            <input type="number" id="propTarifaSemanaInput" min="0" step="1000" value="0" class="form-input">
+            <label for="propTarifaSemanaInput" class="block text-xs font-semibold mb-1">Tarifa por semana (USD $)</label>
+            <input type="number" id="propTarifaSemanaInput" min="0" step="1" value="0" class="form-input">
           </div>
           <div>
-            <label for="propTarifaMesInput" class="block text-xs font-semibold mb-1">Tarifa por mes ($)</label>
-            <input type="number" id="propTarifaMesInput" min="0" step="1000" value="0" class="form-input">
+            <label for="propTarifaMesInput" class="block text-xs font-semibold mb-1">Tarifa por mes (USD $)</label>
+            <input type="number" id="propTarifaMesInput" min="0" step="1" value="0" class="form-input">
           </div>
           <div class="sm:col-span-2">
             <label for="propNotasInput" class="block text-xs font-semibold mb-1">Notas / Equipamiento</label>
-            <textarea id="propNotasInput" rows="2" class="form-input" placeholder="Estacionamiento, wifi, reglas, etc."></textarea>
+            <textarea id="propNotasInput" rows="2" class="form-input" placeholder="Planta eléctrica, tanque de agua, wifi, estacionamiento, etc."></textarea>
           </div>
         </div>
 
@@ -665,7 +608,7 @@
   </dialog>
 
   <!-- =========================================================================
-       DIALOG NATIVO: CREAR / EDITAR RESERVACIÓN (RF-16 a RF-20)
+       DIALOG NATIVO: CREAR / EDITAR RESERVACIÓN (USD / +58)
        ========================================================================= -->
   <dialog id="bookingFormModal" class="app-dialog app-dialog-lg" closedby="any" aria-labelledby="bookingFormTitle">
     <div class="p-5 sm:p-6 space-y-4">
@@ -713,16 +656,16 @@
             <input type="text" id="bookingClienteInput" class="form-input" placeholder="Nombre y apellido" required>
           </div>
           <div>
-            <label for="bookingTelefonoInput" class="block text-xs font-semibold mb-1">Teléfono / WhatsApp</label>
-            <input type="tel" id="bookingTelefonoInput" class="form-input" placeholder="+56912345678">
+            <label for="bookingTelefonoInput" class="block text-xs font-semibold mb-1">Teléfono / WhatsApp (Venezuela +58)</label>
+            <input type="tel" id="bookingTelefonoInput" class="form-input" placeholder="+58 412 1234567">
           </div>
           <div>
-            <label for="bookingMontoInput" class="block text-xs font-semibold mb-1">Monto estimado ($)</label>
-            <input type="number" id="bookingMontoInput" min="0" step="1000" value="0" class="form-input">
+            <label for="bookingMontoInput" class="block text-xs font-semibold mb-1">Monto estimado (USD $)</label>
+            <input type="number" id="bookingMontoInput" min="0" step="1" value="0" class="form-input">
           </div>
           <div>
-            <label for="bookingAbonoInput" class="block text-xs font-semibold mb-1">Abono recibido ($)</label>
-            <input type="number" id="bookingAbonoInput" min="0" step="1000" value="0" class="form-input">
+            <label for="bookingAbonoInput" class="block text-xs font-semibold mb-1">Abono recibido (USD $)</label>
+            <input type="number" id="bookingAbonoInput" min="0" step="1" value="0" class="form-input">
           </div>
           <div id="bookingFechaLimiteWrap" class="sm:col-span-2">
             <label for="bookingFechaLimiteInput" class="block text-xs font-semibold mb-1">Fecha límite de confirmación (opcional, solo alerta visual)</label>
@@ -730,7 +673,7 @@
           </div>
           <div class="sm:col-span-2">
             <label for="bookingObsInput" class="block text-xs font-semibold mb-1">Observaciones</label>
-            <textarea id="bookingObsInput" rows="2" class="form-input" placeholder="Hora estimada de llegada, notas de pago, etc."></textarea>
+            <textarea id="bookingObsInput" rows="2" class="form-input" placeholder="Hora estimada de llegada, forma de pago (Zelle, efectivo USD, pago móvil), etc."></textarea>
           </div>
         </div>
 
@@ -750,6 +693,7 @@
   <!-- Scripts en orden estricto de dependencias (compatible con file://) -->
   <script src="assets/js/security.js"></script>
   <script src="assets/js/license.js"></script>
+  <script src="assets/js/venezuelaLocations.js"></script>
   <script src="assets/js/bookingDomain.js"></script>
   <script src="assets/js/bookingStorage.js"></script>
   <script src="assets/js/bookingUI.js"></script>

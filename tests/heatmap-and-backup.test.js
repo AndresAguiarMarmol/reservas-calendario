@@ -181,10 +181,24 @@ test('RF-23: generarEnlaceWhatsAppReserva crea enlace precargado y rechaza reser
   assert.ok(text.includes('Depto Viña 101'));
   assert.ok(text.includes('2026-12-28'));
   assert.ok(text.includes('2027-01-05'));
+  assert.ok(text.includes('USD'), 'El resumen WhatsApp debe indicar moneda USD (RF-8)');
 
   const noPhone = BookingDomain.generarEnlaceWhatsAppReserva(resComprometida, p2);
   assert.equal(noPhone.ok, false);
   assert.match(noPhone.error, /teléfono/i);
+});
+
+test('RF-24 y Spec 003 RF-10: validarRespaldoDatos migra transparentemente region heredada a estado', () => {
+  const legacyBackup = JSON.stringify({
+    app: 'Reservas-Calendario',
+    schemaVersion: 1,
+    exportedAt: NOW_ISO,
+    properties: [{ id: 'prop_old', nombre: 'Casa Caracas', tipo: 'casa', ciudad: 'Caracas', region: 'Distrito Capital', activa: true }],
+    bookings: []
+  });
+  const res = BookingDomain.validarRespaldoDatos(legacyBackup);
+  assert.equal(res.valido, true);
+  assert.equal(res.properties[0].estado, 'Distrito Capital');
 });
 
 test('RF-24: exportarRespaldoDatos y validarRespaldoDatos aceptan respaldos válidos y rechazan archivos dañados o incompletos', () => {

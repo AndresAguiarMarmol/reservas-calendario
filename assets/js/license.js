@@ -29,7 +29,7 @@
   const LICENSE_SALT = 'Halterofilia-SuperSecret-Salt-2026';
   const CONTACT_PHONE = '+56933395447';
   const APP_DISPLAY_NAME = 'Reservas-Calendario';
-  const DEFAULT_EMAIL = 'usuario@reservascalendario.cl';
+  const DEFAULT_EMAIL = 'usuario@reservascalendario.ve';
 
   function resolveSecuritySha256() {
     if (root && root.SecurityManager && typeof root.SecurityManager.sha256 === 'function') {
@@ -334,7 +334,7 @@
 
     const isPerpetual = expNum === -1 || expNum >= (now + 2500 * 24 * 60 * 60 * 1000);
     if (!isPerpetual && expNum <= now) {
-      const expDate = new Date(expNum).toLocaleDateString('es-CL');
+      const expDate = new Date(expNum).toLocaleDateString('es-VE');
       return { valido: false, error: `Esta licencia expiró el ${expDate}.` };
     }
 

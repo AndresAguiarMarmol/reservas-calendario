@@ -118,8 +118,36 @@
     return Number.isFinite(num) ? num : NaN;
   }
 
+  function obtenerEstadoGeoPropiedad(datos) {
+    if (!datos || typeof datos !== 'object') return '';
+    const raw = typeof datos.estado === 'string' && datos.estado.trim()
+      ? datos.estado.trim()
+      : (typeof datos.region === 'string' ? datos.region.trim() : '');
+    return raw;
+  }
+
+  function normalizarPropiedadGeografia(prop) {
+    if (!prop || typeof prop !== 'object') return prop;
+    const estadoGeo = obtenerEstadoGeoPropiedad(prop);
+    return {
+      ...prop,
+      estado: estadoGeo,
+      region: estadoGeo
+    };
+  }
+
+  function formatearMonedaUSD(valor) {
+    const num = Number(valor) || 0;
+    const hasDecimals = Math.abs(num % 1) > 0.001;
+    const formatted = num.toLocaleString('es-VE', {
+      minimumFractionDigits: hasDecimals ? 2 : 0,
+      maximumFractionDigits: 2
+    });
+    return `$${formatted} USD`;
+  }
+
   /**
-   * Valida los datos de una propiedad contra las reglas de negocio RF-1 y RF-2.
+   * Valida los datos de una propiedad contra las reglas de negocio RF-1, RF-2 y Spec 003 (Venezuela).
    * @param {object} datos
    * @param {Array<object>} [propiedadesExistentes]
    * @param {string|null} [excludeId]
@@ -134,14 +162,14 @@
     const nombre = typeof datos.nombre === 'string' ? datos.nombre.trim() : '';
     const tipo = typeof datos.tipo === 'string' ? datos.tipo.trim().toLowerCase() : '';
     const ciudad = typeof datos.ciudad === 'string' ? datos.ciudad.trim() : '';
-    const region = typeof datos.region === 'string' ? datos.region.trim() : '';
+    const estadoGeo = obtenerEstadoGeoPropiedad(datos);
 
     if (!nombre) errores.push('El nombre o código de la propiedad es obligatorio.');
     if (!PROPERTY_TYPES.includes(tipo)) {
       errores.push('El tipo de propiedad debe ser Apartamento, Casa o Local.');
     }
-    if (!ciudad) errores.push('La ciudad o comuna es obligatoria.');
-    if (!region) errores.push('La región es obligatoria.');
+    if (!ciudad) errores.push('La ciudad es obligatoria.');
+    if (!estadoGeo) errores.push('El Estado es obligatorio.');
 
     const capacidad = parsearNumeroOpcional(datos.capacidad, 1);
     if (!Number.isInteger(capacidad) || capacidad < 1) {
@@ -184,12 +212,14 @@
       return { ok: false, errores: val.errores };
     }
 
+    const estadoGeo = obtenerEstadoGeoPropiedad(datos);
     const propiedad = {
       id: generarId('prop'),
       nombre: datos.nombre.trim(),
       tipo: datos.tipo.trim().toLowerCase(),
       ciudad: datos.ciudad.trim(),
-      region: datos.region.trim(),
+      estado: estadoGeo,
+      region: estadoGeo,
       direccion: typeof datos.direccion === 'string' ? datos.direccion.trim() : '',
       capacidad: parsearNumeroOpcional(datos.capacidad, 1),
       tarifaDia: parsearNumeroOpcional(datos.tarifaDia, 0),
@@ -228,12 +258,14 @@
       return { ok: false, errores: val.errores };
     }
 
+    const estadoGeo = obtenerEstadoGeoPropiedad(candidato);
     const actualizada = {
       ...actual,
       nombre: candidato.nombre.trim(),
       tipo: candidato.tipo.trim().toLowerCase(),
       ciudad: candidato.ciudad.trim(),
-      region: candidato.region.trim(),
+      estado: estadoGeo,
+      region: estadoGeo,
       direccion: typeof candidato.direccion === 'string' ? candidato.direccion.trim() : '',
       capacidad: parsearNumeroOpcional(candidato.capacidad, 1),
       tarifaDia: parsearNumeroOpcional(candidato.tarifaDia, 0),
@@ -305,6 +337,7 @@
     if (!Array.isArray(propiedades)) return [];
     const estado = filtros.estado || 'activas';
     const tipo = filtros.tipo && filtros.tipo !== 'todos' ? normalizarTexto(filtros.tipo) : '';
+    const estadoGeoFiltro = filtros.estadoGeo && filtros.estadoGeo !== 'todos' ? normalizarTexto(filtros.estadoGeo) : '';
     const ubicacion = normalizarTexto(filtros.ubicacion || '');
     const texto = normalizarTexto(filtros.texto || '');
 
@@ -316,14 +349,17 @@
 
       if (tipo && normalizarTexto(p.tipo) !== tipo) return false;
 
+      const estProp = normalizarTexto(obtenerEstadoGeoPropiedad(p));
+      if (estadoGeoFiltro && estProp !== estadoGeoFiltro) return false;
+
       if (ubicacion) {
         const hayCiudad = normalizarTexto(p.ciudad).includes(ubicacion);
-        const hayRegion = normalizarTexto(p.region).includes(ubicacion);
-        if (!hayCiudad && !hayRegion) return false;
+        const hayEstado = estProp.includes(ubicacion);
+        if (!hayCiudad && !hayEstado) return false;
       }
 
       if (texto) {
-        const blob = normalizarTexto(`${p.nombre} ${p.ciudad} ${p.region} ${p.direccion || ''} ${p.notas || ''}`);
+        const blob = normalizarTexto(`${p.nombre} ${p.ciudad} ${obtenerEstadoGeoPropiedad(p)} ${p.direccion || ''} ${p.notas || ''}`);
         if (!blob.includes(texto)) return false;
       }
 
@@ -604,6 +640,7 @@
     const candidatas = filtrarPropiedades(propiedades, {
       estado: 'activas',
       tipo: filtros.tipo || 'todos',
+      estadoGeo: filtros.estadoGeo || 'todos',
       ubicacion: filtros.ubicacion || ''
     }).filter(p => (Number(p.capacidad) || 1) >= capacidadMinima);
 
@@ -668,6 +705,7 @@
       propiedadesObjetivo = filtrarPropiedades(propiedades, {
         estado: 'activas',
         tipo: filtros.tipo || 'todos',
+        estadoGeo: filtros.estadoGeo || 'todos',
         ubicacion: filtros.ubicacion || ''
       });
     }
@@ -846,7 +884,8 @@
 
     const noches = calcularNoches(reserva.checkIn, reserva.checkOut);
     const propNombre = propiedad ? propiedad.nombre : 'Propiedad asignada';
-    const propUbicacion = propiedad ? `${propiedad.ciudad}, ${propiedad.region}` : '';
+    const propEstado = propiedad ? obtenerEstadoGeoPropiedad(propiedad) : '';
+    const propUbicacion = propiedad ? `${propiedad.ciudad}${propEstado ? `, ${propEstado}` : ''}` : '';
     const estadoLabel = reserva.estado === 'ocupado'
       ? 'Confirmada / Pagada (Ocupado)'
       : reserva.estado === 'comprometido'
@@ -865,10 +904,10 @@
     ];
 
     if (Number(reserva.montoEstimado) > 0) {
-      lineas.push(`Monto estimado: $${Number(reserva.montoEstimado).toLocaleString('es-CL')}`);
+      lineas.push(`Monto estimado: ${formatearMonedaUSD(reserva.montoEstimado)}`);
     }
     if (Number(reserva.abono) > 0) {
-      lineas.push(`Abono registrado: $${Number(reserva.abono).toLocaleString('es-CL')}`);
+      lineas.push(`Abono registrado: ${formatearMonedaUSD(reserva.abono)}`);
     }
     if (reserva.estado === 'comprometido' && reserva.fechaLimiteConfirmacion) {
       lineas.push(`Fecha límite de confirmación: ${reserva.fechaLimiteConfirmacion}`);
@@ -936,7 +975,7 @@
     return {
       valido: true,
       exportedAt: parsed.exportedAt || '',
-      properties: parsed.properties,
+      properties: parsed.properties.map(normalizarPropiedadGeografia),
       bookings: parsed.bookings
     };
   }
@@ -947,6 +986,9 @@
     BOOKING_MODALITIES,
     MESES_CORTOS,
     normalizarTexto,
+    obtenerEstadoGeoPropiedad,
+    normalizarPropiedadGeografia,
+    formatearMonedaUSD,
     esFechaISOValida,
     sumarDiasISO,
     calcularNoches,

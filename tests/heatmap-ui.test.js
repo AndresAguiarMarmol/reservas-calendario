@@ -9,8 +9,21 @@ const ROOT = path.join(__dirname, '..');
 const HTML_PATH = path.join(ROOT, 'index.html');
 const CSS_PATH = path.join(ROOT, 'assets', 'css', 'custom.css');
 
-test('RF-5 a RF-16, RF-21, RF-23 y RF-24: index.html declara pestañas, mapa de calor, buscador, propiedades, respaldo y diálogos nativos', () => {
+test('Spec 002 + Spec 003: index.html elimina login/logout e integra selectores Estado/Ciudad de Venezuela, USD y diálogos nativos', () => {
   const html = fs.readFileSync(HTML_PATH, 'utf8');
+
+  // Spec 003 RF-1 y RF-3: cero elementos de contraseña inicial o cierre de sesión
+  const forbiddenIds = ['authGate', 'authLoginForm', 'authPasswordInput', 'logoutBtn', 'licenseLogoutBtn'];
+  for (const id of forbiddenIds) {
+    assert.equal(html.includes(`id="${id}"`), false, `No debe existir id="${id}" tras Spec 003`);
+  }
+
+  // Etiquetas localizadas a Venezuela (RF-7, RF-8)
+  assert.ok(html.includes('Venezuela'), 'Debe identificar el área geográfica Venezuela');
+  assert.ok(html.includes('USD'), 'Debe indicar moneda USD');
+  assert.ok(html.includes('+58'), 'Debe usar placeholder/referencia telefónica venezolana +58');
+  assert.equal(html.includes('Ciudad / Comuna'), false, 'No deben quedar etiquetas chilenas Ciudad / Comuna');
+  assert.equal(html.includes('Región *'), false, 'No deben quedar etiquetas Región *');
 
   const requiredIds = [
     'expiredCommittedBanner',
@@ -24,6 +37,7 @@ test('RF-5 a RF-16, RF-21, RF-23 y RF-24: index.html declara pestañas, mapa de 
     'heatmapModeIndividualBtn',
     'heatmapPropertySelect',
     'heatmapFilterType',
+    'heatmapFilterState',
     'heatmapFilterLocation',
     'heatmapPrevYearBtn',
     'heatmapYearLabel',
@@ -36,6 +50,7 @@ test('RF-5 a RF-16, RF-21, RF-23 y RF-24: index.html declara pestañas, mapa de 
     'availCheckIn',
     'availCheckOut',
     'availType',
+    'availState',
     'availLocation',
     'availCapacity',
     'availabilityResults',
@@ -43,9 +58,13 @@ test('RF-5 a RF-16, RF-21, RF-23 y RF-24: index.html declara pestañas, mapa de 
     'btnNewBookingGlobal',
     'propFilterStatus',
     'propFilterType',
+    'propFilterState',
     'propFilterLocation',
     'propFilterText',
     'propertiesList',
+    'propEstadoInput',
+    'propCiudadInput',
+    'propCiudadDatalist',
     'btnExportBackup',
     'backupFileInput',
     'backupRestorePreview',
@@ -59,15 +78,15 @@ test('RF-5 a RF-16, RF-21, RF-23 y RF-24: index.html declara pestañas, mapa de 
     assert.ok(html.includes(`id="${id}"`), `Falta id="${id}" en index.html`);
   }
 
-  // Diálogos nativos <dialog>
   assert.match(html, /<dialog[^>]+id="dayDetailModal"/i);
   assert.match(html, /<dialog[^>]+id="propertyFormModal"/i);
   assert.match(html, /<dialog[^>]+id="bookingFormModal"/i);
 
-  // Orden de carga de scripts (Spec 001 -> Spec 002 -> app.js)
+  // Orden estricto de carga incluyendo venezuelaLocations.js
   const order = [
     'assets/js/security.js',
     'assets/js/license.js',
+    'assets/js/venezuelaLocations.js',
     'assets/js/bookingDomain.js',
     'assets/js/bookingStorage.js',
     'assets/js/bookingUI.js',
@@ -103,7 +122,7 @@ test('RNF-2 y RNF-3: custom.css define la grilla GitHub Heatmap, paleta claro/os
   }
 });
 
-test('RF-6 a RF-12 y RNF-4: BookingUI expone helpers accesibles y app.js monta BookingUI solo tras superar Spec 001', () => {
+test('Spec 002 + Spec 003: BookingUI formatea USD, genera tooltips accesibles y app.js monta BookingUI tras validar licencia', () => {
   const BookingUI = require('../assets/js/bookingUI.js');
 
   assert.equal(typeof BookingUI.mount, 'function');
@@ -112,6 +131,7 @@ test('RF-6 a RF-12 y RNF-4: BookingUI expone helpers accesibles y app.js monta B
   assert.equal(BookingUI.etiquetaTipoPropiedad('apartamento'), 'Apartamento');
   assert.equal(BookingUI.etiquetaTipoPropiedad('casa'), 'Casa');
   assert.equal(BookingUI.etiquetaTipoPropiedad('local'), 'Local');
+  assert.equal(BookingUI.formatearMonedaUSD(75), '$75 USD');
 
   const tooltipInd = BookingUI.construirTooltipCelda({
     fecha: '2026-12-30',
@@ -135,7 +155,6 @@ test('RF-6 a RF-12 y RNF-4: BookingUI expone helpers accesibles y app.js monta B
   assert.ok(tooltipConsol.includes('1 ocupada'));
   assert.ok(tooltipConsol.includes('1 comprometida'));
 
-  // Integración protegida en app.js (RNF-4)
   const appSrc = fs.readFileSync(path.join(ROOT, 'assets', 'js', 'app.js'), 'utf8');
   assert.ok(appSrc.includes('BookingUI'), 'app.js debe integrar BookingUI dentro de vista === app');
 });

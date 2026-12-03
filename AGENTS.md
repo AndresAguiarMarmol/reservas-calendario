@@ -16,7 +16,7 @@ Guía para agentes de IA que trabajen en este proyecto.
 ---
 
 ## Descripción del proyecto
-Aplicación web de **Reservas y Calendario** (`Reservas-Calendario`, Santiago de Chile — Análisis/Diseño de Andrés Aguiar V), construida sobre una base segura con acceso criptográfico obligatorio (SHA-256), políticas activas anti-inspección y licenciamiento offline de 7 días de prueba compatible con **Halterofilia Pro - Administrador de Licencias**.
+Aplicación web de **Reservas y Calendario** (`Reservas-Calendario`, Análisis/Diseño de Andrés Aguiar V — Santiago de Chile), localizada operativamente para el mercado de arriendos en **Venezuela** (25 entidades federales: 23 Estados, Distrito Capital y Dependencias Federales, tarifas en **USD**, contacto clientes `+58`), con acceso directo gobernado por **licenciamiento offline** de 7 días de prueba compatible con **Halterofilia Pro - Administrador de Licencias** y políticas activas anti-inspección.
 
 ---
 
@@ -24,12 +24,13 @@ Aplicación web de **Reservas y Calendario** (`Reservas-Calendario`, Santiago de
 - **HTML5 semántico:** `index.html` accesible con `<header>`, `<main>`, `<footer>` y `<dialog>` nativo para licenciamiento.
 - **Tailwind CSS (CDN) + CSS personalizado (`assets/css/custom.css`):** Variables `:root`, tema Claro/Oscuro sincronizado con `<meta name="color-scheme">` y clase `.dark`, diseño Mobile-First desde 375 px.
 - **JavaScript Vanilla ES6+ modular (UMD sin bundlers):**
-  - `assets/js/security.js` (`SecurityManager`): SHA-256 UTF-8 puro, validación de clave maestra solo por hash (`ADMIN_PASSWORD_HASH`), gestión defensiva de sesión (`reservas_admin_auth`) y políticas anti-tamper.
+  - `assets/js/security.js` (`SecurityManager`): SHA-256 UTF-8 puro (motor criptográfico para licencias en `file://`) y políticas activas anti-tamper (sin pantalla de contraseña inicial).
   - `assets/js/license.js` (`LicenseManager`): `Device ID` persistente, prueba gratuita de 7 días, solicitud `REQ|<deviceId>|<correo>`, enlace WhatsApp `+56933395447` y validación offline de tokens Base64 firmados con SHA-256.
-  - `assets/js/bookingDomain.js` (`BookingDomain`): Lógica pura determinista (fechas calendario UTC inmunes a DST, pool de propiedades, modelo BNB `[check-in, check-out)`, solapamientos, disponibilidad, motor de Mapa de Calor anual consolidado/individual, WhatsApp manual y validación de respaldos).
-  - `assets/js/bookingStorage.js` (`BookingStorage`): Persistencia defensiva en `localStorage` (`reservas_properties_data`, `reservas_bookings_data`) y restauración atómica de respaldos JSON versionados.
-  - `assets/js/bookingUI.js` (`BookingUI`): Pestañas operativas (*Mapa de Calor*, *Disponibilidad*, *Propiedades*, *Respaldo*), grilla anual tipo GitHub y diálogos nativos `<dialog>`.
-  - `assets/js/app.js` (`AppController`): Orquestador de arranque, puerta de acceso, revalidación criptográfica de licencia, tema Claro/Oscuro y montaje protegido de `BookingUI` solo en `vista === 'app'`.
+  - `assets/js/venezuelaLocations.js` (`VenezuelaLocations`): Catálogo offline oficial de las 25 entidades federales de Venezuela (23 Estados + Distrito Capital + Dependencias Federales) y sus principales ciudades.
+  - `assets/js/bookingDomain.js` (`BookingDomain`): Lógica pura determinista (fechas calendario UTC inmunes a DST, pool de propiedades en Venezuela con campo `estado` y retrocompatibilidad `region`, modelo BNB `[check-in, check-out)`, solapamientos, disponibilidad, motor de Mapa de Calor anual consolidado/individual, WhatsApp manual en USD y validación de respaldos).
+  - `assets/js/bookingStorage.js` (`BookingStorage`): Persistencia defensiva en `localStorage` (`reservas_properties_data`, `reservas_bookings_data`) con normalización retroactiva `region` → `estado` y restauración atómica de respaldos JSON versionados.
+  - `assets/js/bookingUI.js` (`BookingUI`): Pestañas operativas (*Mapa de Calor*, *Disponibilidad*, *Propiedades*, *Respaldo*), selectores en cascada Estado → Ciudad de Venezuela, formato USD, grilla anual tipo GitHub y diálogos nativos `<dialog>`.
+  - `assets/js/app.js` (`AppController`): Orquestador de arranque directo (sin login), revalidación criptográfica de licencia, tema Claro/Oscuro y montaje protegido de `BookingUI` solo en `vista === 'app'`.
 - **Compilación de versión fija:** `scripts/compile.js` y `version.json` actualizan el bloque `#footerCredits` con formato `YYYY MM NNN` (`npm run build` / `npm run compile`).
 - **Compatibilidad directa:** 100% ejecutable abriendo `index.html` con doble clic (`file://`), servidor estático local o GitHub Pages.
 
@@ -39,13 +40,10 @@ Aplicación web de **Reservas y Calendario** (`Reservas-Calendario`, Santiago de
 1. **Suite automatizada TDD:** Ejecutar `npm test` (`node --test tests/*.test.js`). Todas las pruebas deben pasar al 100% en verde.
 2. **Compilación de versión:** Ejecutar `npm run build` (o `node scripts/compile.js --no-increment` para verificar sin incrementar consecutivo).
 3. **Flujo manual en navegador (`file://` o servidor local):**
-   - Abrir `index.html`: debe mostrar únicamente la pantalla de acceso obligatoria (`#authGate`).
-   - Probar clave vacía/incorrecta: muestra alerta y mantiene bloqueado el contenido.
-   - Ingresar clave maestra: accede a `#appShell` y muestra el badge `Trial: 7d restantes` (visible también en vista móvil 375 px).
-   - Clic en el badge de licencia: abre el diálogo nativo con `Device ID`, código `REQ`, botón copiar, enlace WhatsApp y campo para activar token Base64.
+   - Abrir `index.html`: debe ingresar directamente a `#appShell` sin pedir contraseña y mostrar el badge `Trial: 7d restantes` (visible también en vista móvil 375 px).
+   - Clic en el badge de licencia: abre el diálogo nativo con `Device ID`, código `REQ`, botón copiar, enlace WhatsApp (`+56933395447`) y campo para activar token Base64.
    - Probar clic derecho fuera de inputs y `F12`: bloqueados con notificación toast.
-   - Registrar propiedades (Apartamento, Casa, Local), alternar entre **Consolidado Pool** y **Por Propiedad** en el Mapa de Calor anual, crear reservaciones (verificando bloqueo de solapamiento y rotación BNB el mismo día), confirmar pagos, probar **WhatsApp Cliente**, buscar disponibilidad y exportar/restaurar un respaldo JSON.
-   - Probar `Cerrar sesión`: regresa de inmediato a `#authGate`.
+   - Registrar propiedades seleccionando un **Estado de Venezuela** (25 entidades) y su **Ciudad** sugerida (o personalizada) con tarifas en **USD**, alternar entre **Consolidado Pool** y **Por Propiedad**, filtrar por Estado y Ciudad, probar solapamiento/rotación BNB, confirmar pagos, probar **WhatsApp Cliente (`+58`)**, buscar disponibilidad y exportar/restaurar un respaldo JSON.
 
 ---
 

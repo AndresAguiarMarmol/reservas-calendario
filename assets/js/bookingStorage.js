@@ -56,8 +56,14 @@
     const st = resolveLocalStorage(storage);
     if (!st) return { properties: [], bookings: [] };
 
+    const Domain = resolveDomain();
+    const rawProps = safeReadArray(st, STORAGE_KEYS.PROPERTIES);
+    const properties = typeof Domain.normalizarPropiedadGeografia === 'function'
+      ? rawProps.map(Domain.normalizarPropiedadGeografia)
+      : rawProps;
+
     return {
-      properties: safeReadArray(st, STORAGE_KEYS.PROPERTIES),
+      properties,
       bookings: safeReadArray(st, STORAGE_KEYS.BOOKINGS)
     };
   }
