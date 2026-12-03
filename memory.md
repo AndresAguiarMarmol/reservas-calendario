@@ -60,12 +60,16 @@ Registro de todo lo que debe preservarse entre sesiones de trabajo: estructura d
   - Las propiedades con historial de reservaciones no se eliminan destructivamente; se archivan/desactivan conservando su trazabilidad.
   - En el detalle de cada reservación existe botón manual para abrir WhatsApp hacia el teléfono del cliente con el resumen precargado.
   - Exportación e importación manual en JSON versionado (`app: 'Reservas-Calendario'`, `schemaVersion: 1`) con validación estricta de integridad previa a la confirmación.
-- **Repositorio Git Local Limpio:**
-  - Se eliminó el `.git` heredado de `cv-web.git` y se inicializó un repositorio independiente en rama `main`, listo para vincular el remoto propio de **Reservas-Calendario** en GitHub cuando el usuario lo indique.
+- **Repositorio Git y GitHub:**
+  - Rama principal: `main`.
+  - Remote configurado: `https://github.com/AndresAguiarMarmol/reservas-calendario.git` (repositorio público independiente; el antiguo `.git` de `cv-web.git` fue eliminado en Spec 001).
 
 ---
 
 ## 3. Historial de cambios
+
+### 2026-12-03 — Publicación en GitHub (`AndresAguiarMarmol/reservas-calendario`)
+- Se configuró el remoto oficial `origin` hacia `https://github.com/AndresAguiarMarmol/reservas-calendario.git` y se publicó la rama `main` completa (Spec 001 + Spec 002, Compilación `2026 12 002`).
 
 ### 2026-12-03 — Implementación completa de Spec 002: Ocupación, Mapa de Calor tipo GitHub, Disponibilidad y Respaldos (Compilación 2026 12 002)
 - **Dominio puro determinista (T1, T2 y T3):** Se implementó `assets/js/bookingDomain.js` cubriendo utilidades de fechas UTC (bisiestos y cruce de año), gestión del pool de propiedades (Apartamento, Casa, Local + archivo sin pérdida de historial), reglas BNB `[check-in, check-out)`, bloqueo estricto de solapamientos, buscador de disponibilidad, alertas de compromisos vencidos, motor de Mapa de Calor anual consolidado/individual, enlace manual de WhatsApp al cliente y validación de respaldos JSON (`tests/booking-properties.test.js`, `tests/booking-reservations.test.js`, `tests/heatmap-and-backup.test.js`).
