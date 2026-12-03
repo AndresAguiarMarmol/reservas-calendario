@@ -25,6 +25,10 @@ Registro de todo lo que debe preservarse entre sesiones de trabajo: estructura d
   - Correo de contacto ingresado por el usuario para construir la cadena canónica `REQ|<deviceId>|<correo>`.
 - **Clave:** `reservas_theme` (Spec 001)
   - **Valores posibles:** `"dark"` | `"light"` | ausente (sigue preferencia del sistema con `<meta name="color-scheme" content="light dark">`).
+- **Clave:** `reservas_properties_data` (Spec 002)
+  - Arreglo JSON de propiedades del portafolio (`id`, `nombre`, `tipo`: `apartamento|casa|local`, `ciudad`, `region`, `direccion`, `capacidad`, `tarifaDia`, `tarifaSemana`, `tarifaMes`, `notas`, `activa`, `createdAt`, `updatedAt`).
+- **Clave:** `reservas_bookings_data` (Spec 002)
+  - Arreglo JSON de reservaciones (`id`, `propiedadId`, `checkIn`, `checkOut`, `estado`: `comprometido|ocupado|cancelada`, `clienteNombre`, `clienteTelefono`, `modalidad`: `dias|semanas|meses`, `montoEstimado`, `abono`, `fechaLimiteConfirmacion`, `observaciones`, `createdAt`, `updatedAt`).
 
 ---
 
@@ -43,13 +47,31 @@ Registro de todo lo que debe preservarse entre sesiones de trabajo: estructura d
   - Validación 100% offline de tokens Base64 firmados con sal `Halterofilia-SuperSecret-Salt-2026` (delimitadores `|` y `:`), usando el motor SHA-256 JS puro para garantizar funcionamiento real incluso bajo protocolo `file://`.
   - Bloqueo estricto mediante `<dialog id="licenseModal">` (`closedby="none"` + intercepción de `cancel`/`Esc`) cuando expira el trial o la licencia temporal.
 - **Compilación de Versión Fija y Créditos en Footer:**
-  - Formato oficial: `"Análisis/Diseño de Andres Aguiar V", YYYY MM NNN, "Santiago de Chile Contacto +56933395447 - Whatsapp +56933395447"` gestionado por `scripts/compile.js` y `version.json` (versión actual: `2026 12 001`).
+  - Formato oficial: `"Análisis/Diseño de Andres Aguiar V", YYYY MM NNN, "Santiago de Chile Contacto +56933395447 - Whatsapp +56933395447"` gestionado por `scripts/compile.js` y `version.json` (versión actual: `2026 12 002`).
+- **Modelo BNB por Noches y Bloqueo Estricto de Solapamientos (Spec 002):**
+  - Las reservaciones operan en intervalos semiabiertos `[check-in, check-out)` con estancia mínima de 1 noche: el día de check-out queda disponible para un nuevo check-in el mismo día (`checkInA < checkOutB && checkInB < checkOutA`).
+  - Se prohíbe cualquier solapamiento contra reservas en estado **Ocupado** (confirmado/pagado) o **Comprometido** (pendiente de confirmación).
+  - La aritmética de fechas utiliza cadenas `YYYY-MM-DD` sobre UTC puro (`Date.UTC`), evitando errores por cambios de horario (DST) y soportando años bisiestos (366 días) y cruces de año.
+- **Mapa de Calor Anual tipo GitHub Consolidado e Individual (Spec 002):**
+  - Grilla anual de 12 meses en CSS Grid puro (7 filas Lun–Dom × 52–53 semanas) con selector de año y scroll horizontal en móviles (375 px).
+  - Soporta **Vista Consolidada del Pool** (intensidad gradual 0%–100% + desglose diario de ocupadas/comprometidas/desocupadas) y **Vista Individual por Propiedad** (*Ocupado* verde esmeralda, *Comprometido* ámbar con borde rojo si la fecha límite venció, *Desocupado* neutro).
+  - Alerta visual para reservas comprometidas cuya fecha límite venció sin liberar días automáticamente (el cambio de estado y la cancelación son siempre manuales).
+- **Protección de Historial, WhatsApp Manual y Respaldo Portátil (Spec 002):**
+  - Las propiedades con historial de reservaciones no se eliminan destructivamente; se archivan/desactivan conservando su trazabilidad.
+  - En el detalle de cada reservación existe botón manual para abrir WhatsApp hacia el teléfono del cliente con el resumen precargado.
+  - Exportación e importación manual en JSON versionado (`app: 'Reservas-Calendario'`, `schemaVersion: 1`) con validación estricta de integridad previa a la confirmación.
 - **Repositorio Git Local Limpio:**
   - Se eliminó el `.git` heredado de `cv-web.git` y se inicializó un repositorio independiente en rama `main`, listo para vincular el remoto propio de **Reservas-Calendario** en GitHub cuando el usuario lo indique.
 
 ---
 
 ## 3. Historial de cambios
+
+### 2026-12-03 — Implementación completa de Spec 002: Ocupación, Mapa de Calor tipo GitHub, Disponibilidad y Respaldos (Compilación 2026 12 002)
+- **Dominio puro determinista (T1, T2 y T3):** Se implementó `assets/js/bookingDomain.js` cubriendo utilidades de fechas UTC (bisiestos y cruce de año), gestión del pool de propiedades (Apartamento, Casa, Local + archivo sin pérdida de historial), reglas BNB `[check-in, check-out)`, bloqueo estricto de solapamientos, buscador de disponibilidad, alertas de compromisos vencidos, motor de Mapa de Calor anual consolidado/individual, enlace manual de WhatsApp al cliente y validación de respaldos JSON (`tests/booking-properties.test.js`, `tests/booking-reservations.test.js`, `tests/heatmap-and-backup.test.js`).
+- **Persistencia defensiva (T4):** Se creó `assets/js/bookingStorage.js` (`reservas_properties_data`, `reservas_bookings_data`) tolerante a JSON corrupto/incógnito y restauración atómica validada (`tests/booking-storage.test.js`).
+- **Interfaz y controlador (T5 y T6):** Se actualizaron `index.html`, `assets/css/custom.css`, `assets/js/bookingUI.js` y `assets/js/app.js` integrando el Mapa de Calor tipo GitHub, buscador de disponibilidad con reserva en 1 clic, administración de propiedades, respaldos y diálogos nativos `<dialog>` montados exclusivamente tras superar Spec 001 (`tests/heatmap-ui.test.js`).
+- **Compilación y validación (T7):** Se compiló la versión fija `2026 12 002`, se ejecutó la suite completa (`38/38` pruebas en verde sin regresiones sobre Spec 001) y se cerró `specs/002-heat-map/spec.md` en estado `implementada`.
 
 ### 2026-12-02 — Implementación completa de Spec 001: Acceso Obligatorio, Protección Anti-Tamper y Licenciamiento Offline (Compilación 2026 12 001)
 - **Limpieza e infraestructura base (T1):** Se eliminaron los archivos heredados de `CV Web`, se desconectó `cv-web.git` reinicializando Git limpio en rama `main` y se crearon `.gitignore`, `package.json`, `version.json` y `scripts/compile.js`.

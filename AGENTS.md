@@ -26,7 +26,10 @@ Aplicación web de **Reservas y Calendario** (`Reservas-Calendario`, Santiago de
 - **JavaScript Vanilla ES6+ modular (UMD sin bundlers):**
   - `assets/js/security.js` (`SecurityManager`): SHA-256 UTF-8 puro, validación de clave maestra solo por hash (`ADMIN_PASSWORD_HASH`), gestión defensiva de sesión (`reservas_admin_auth`) y políticas anti-tamper.
   - `assets/js/license.js` (`LicenseManager`): `Device ID` persistente, prueba gratuita de 7 días, solicitud `REQ|<deviceId>|<correo>`, enlace WhatsApp `+56933395447` y validación offline de tokens Base64 firmados con SHA-256.
-  - `assets/js/app.js` (`AppController`): Orquestador de arranque, puerta de acceso, revalidación criptográfica de licencia, bloqueo por vencimiento y tema Claro/Oscuro.
+  - `assets/js/bookingDomain.js` (`BookingDomain`): Lógica pura determinista (fechas calendario UTC inmunes a DST, pool de propiedades, modelo BNB `[check-in, check-out)`, solapamientos, disponibilidad, motor de Mapa de Calor anual consolidado/individual, WhatsApp manual y validación de respaldos).
+  - `assets/js/bookingStorage.js` (`BookingStorage`): Persistencia defensiva en `localStorage` (`reservas_properties_data`, `reservas_bookings_data`) y restauración atómica de respaldos JSON versionados.
+  - `assets/js/bookingUI.js` (`BookingUI`): Pestañas operativas (*Mapa de Calor*, *Disponibilidad*, *Propiedades*, *Respaldo*), grilla anual tipo GitHub y diálogos nativos `<dialog>`.
+  - `assets/js/app.js` (`AppController`): Orquestador de arranque, puerta de acceso, revalidación criptográfica de licencia, tema Claro/Oscuro y montaje protegido de `BookingUI` solo en `vista === 'app'`.
 - **Compilación de versión fija:** `scripts/compile.js` y `version.json` actualizan el bloque `#footerCredits` con formato `YYYY MM NNN` (`npm run build` / `npm run compile`).
 - **Compatibilidad directa:** 100% ejecutable abriendo `index.html` con doble clic (`file://`), servidor estático local o GitHub Pages.
 
@@ -41,6 +44,7 @@ Aplicación web de **Reservas y Calendario** (`Reservas-Calendario`, Santiago de
    - Ingresar clave maestra: accede a `#appShell` y muestra el badge `Trial: 7d restantes` (visible también en vista móvil 375 px).
    - Clic en el badge de licencia: abre el diálogo nativo con `Device ID`, código `REQ`, botón copiar, enlace WhatsApp y campo para activar token Base64.
    - Probar clic derecho fuera de inputs y `F12`: bloqueados con notificación toast.
+   - Registrar propiedades (Apartamento, Casa, Local), alternar entre **Consolidado Pool** y **Por Propiedad** en el Mapa de Calor anual, crear reservaciones (verificando bloqueo de solapamiento y rotación BNB el mismo día), confirmar pagos, probar **WhatsApp Cliente**, buscar disponibilidad y exportar/restaurar un respaldo JSON.
    - Probar `Cerrar sesión`: regresa de inmediato a `#authGate`.
 
 ---

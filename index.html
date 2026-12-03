@@ -163,47 +163,288 @@
       </div>
     </header>
 
-    <main class="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-8">
-      <section class="surface-card p-6 sm:p-8">
-        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 border-b pb-5 mb-6" style="border-color: var(--border-color);">
+    <main class="flex-1 max-w-6xl w-full mx-auto px-3 sm:px-6 py-5 sm:py-7 space-y-5">
+
+      <!-- Banner de alertas para reservaciones comprometidas vencidas (RF-21) -->
+      <section id="expiredCommittedBanner" class="hidden rounded-xl border border-amber-300 dark:border-amber-700 bg-amber-50 dark:bg-amber-950/50 p-4" role="status" aria-live="polite">
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-2">
+          <div class="flex items-center gap-2">
+            <span class="text-lg" aria-hidden="true">⏰</span>
+            <h2 class="text-sm font-bold text-amber-900 dark:text-amber-200">
+              Reservaciones comprometidas con fecha límite vencida
+            </h2>
+          </div>
+          <span class="text-xs font-medium text-amber-800 dark:text-amber-300">
+            Revisión manual requerida (no se liberan automáticamente)
+          </span>
+        </div>
+        <div id="expiredCommittedList" class="space-y-1.5"></div>
+      </section>
+
+      <!-- Barra superior de pestañas y acciones rápidas -->
+      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+        <nav id="workspaceTabs" role="tablist" aria-label="Secciones de Reservas-Calendario" class="flex flex-wrap items-center gap-2">
+          <button type="button" role="tab" id="tabBtnHeatmap" data-tab="heatmap" aria-selected="true" aria-controls="panelHeatmap" class="tab-pill active">
+            🔥 Mapa de Calor
+          </button>
+          <button type="button" role="tab" id="tabBtnAvailability" data-tab="availability" aria-selected="false" aria-controls="panelAvailability" class="tab-pill">
+            🔍 Disponibilidad
+          </button>
+          <button type="button" role="tab" id="tabBtnProperties" data-tab="properties" aria-selected="false" aria-controls="panelProperties" class="tab-pill">
+            🏠 Propiedades
+          </button>
+          <button type="button" role="tab" id="tabBtnBackup" data-tab="backup" aria-selected="false" aria-controls="panelBackup" class="tab-pill">
+            💾 Respaldo
+          </button>
+        </nav>
+
+        <div class="flex items-center gap-2">
+          <button type="button" id="btnNewBookingGlobal" class="btn-primary px-3.5 py-2 text-xs sm:text-sm cursor-pointer">
+            + Nueva Reservación
+          </button>
+          <button type="button" id="openLicensePanelBtn" class="px-3 py-2 rounded-lg border text-xs font-semibold cursor-pointer hover:opacity-85" style="border-color: var(--border-color);">
+            🛡️ Licencia
+          </button>
+        </div>
+      </div>
+
+      <!-- ===================================================================
+           PESTAÑA 1: MAPA DE CALOR ANUAL TIPO GITHUB (RF-6 a RF-12)
+           =================================================================== -->
+      <section id="panelHeatmap" role="tabpanel" aria-labelledby="tabBtnHeatmap" class="surface-card p-4 sm:p-6 space-y-5">
+        <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4 border-b pb-4" style="border-color: var(--border-color);">
           <div>
-            <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-800 dark:bg-emerald-950/70 dark:text-emerald-300 mb-2">
-              ✅ Base operativa lista
-            </span>
-            <h1 class="text-xl sm:text-2xl font-extrabold tracking-tight">
-              Bienvenido a Reservas-Calendario
-            </h1>
-            <p class="text-sm mt-1" style="color: var(--text-secondary);">
-              El acceso protegido, las políticas anti-inspección y el licenciamiento offline están activos.
+            <h1 class="text-lg sm:text-xl font-extrabold tracking-tight">Mapa de Calor de Ocupación Anual</h1>
+            <p class="text-xs sm:text-sm mt-0.5" style="color: var(--text-secondary);">
+              Haz clic sobre cualquier día para inspeccionar reservas, confirmar pagos o agendar un nuevo cliente.
             </p>
           </div>
-          <button
-            type="button"
-            id="openLicensePanelBtn"
-            class="btn-primary px-4 py-2 text-sm cursor-pointer self-start sm:self-center"
-          >
-            🛡️ Gestionar Licencia
+
+          <div class="flex flex-wrap items-center gap-2">
+            <div class="inline-flex rounded-lg border p-0.5" style="border-color: var(--border-color); background-color: var(--bg-elevated);">
+              <button type="button" id="heatmapModeConsolidatedBtn" class="px-3 py-1.5 rounded-md text-xs font-semibold cursor-pointer">
+                Consolidado Pool
+              </button>
+              <button type="button" id="heatmapModeIndividualBtn" class="px-3 py-1.5 rounded-md text-xs font-semibold cursor-pointer">
+                Por Propiedad
+              </button>
+            </div>
+
+            <div class="inline-flex items-center gap-1 rounded-lg border px-1.5 py-1" style="border-color: var(--border-color);">
+              <button type="button" id="heatmapPrevYearBtn" aria-label="Año anterior" class="px-2 py-0.5 text-xs font-bold rounded hover:opacity-80 cursor-pointer">◀</button>
+              <span id="heatmapYearLabel" class="px-2 text-sm font-extrabold tabular-nums">2026</span>
+              <button type="button" id="heatmapNextYearBtn" aria-label="Año siguiente" class="px-2 py-0.5 text-xs font-bold rounded hover:opacity-80 cursor-pointer">▶</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Filtros contextuales del mapa -->
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div id="heatmapPropertySelectWrap" class="hidden sm:col-span-2">
+            <label for="heatmapPropertySelect" class="block text-xs font-semibold mb-1">Propiedad seleccionada</label>
+            <select id="heatmapPropertySelect" class="form-input"></select>
+          </div>
+
+          <div id="heatmapFilterTypeWrap">
+            <label for="heatmapFilterType" class="block text-xs font-semibold mb-1">Tipo de inmueble</label>
+            <select id="heatmapFilterType" class="form-input">
+              <option value="todos">Todos los tipos</option>
+              <option value="apartamento">Apartamento</option>
+              <option value="casa">Casa</option>
+              <option value="local">Local</option>
+            </select>
+          </div>
+
+          <div id="heatmapFilterLocationWrap">
+            <label for="heatmapFilterLocation" class="block text-xs font-semibold mb-1">Ciudad o Región</label>
+            <input type="text" id="heatmapFilterLocation" class="form-input" placeholder="Ej: Viña del Mar, Santiago, Pucón...">
+          </div>
+        </div>
+
+        <!-- Métricas resumen del período visible (RF-10) -->
+        <div id="heatmapSummaryCards" class="grid grid-cols-2 lg:grid-cols-4 gap-3"></div>
+
+        <!-- Grilla anual tipo GitHub -->
+        <div class="rounded-xl border p-3 sm:p-4" style="border-color: var(--border-color); background-color: var(--bg-primary);">
+          <div id="heatmapEmptyNotice" class="hidden text-center py-6 space-y-2">
+            <p class="text-sm font-semibold">Aún no hay propiedades registradas en tu portafolio.</p>
+            <p class="text-xs" style="color: var(--text-secondary);">Registra tu primer apartamento, casa o local para comenzar a visualizar la ocupación.</p>
+            <button type="button" id="btnEmptyCreateProperty" class="btn-primary px-4 py-2 text-xs cursor-pointer mt-1">
+              + Registrar primera propiedad
+            </button>
+          </div>
+
+          <div id="heatmapBoardWrap" class="heatmap-scroll">
+            <div class="heatmap-board">
+              <div id="heatmapMonthsRow" class="heatmap-months-row" aria-hidden="true"></div>
+              <div class="heatmap-body-row">
+                <div class="heatmap-weekdays" aria-hidden="true">
+                  <span>Lun</span>
+                  <span></span>
+                  <span>Mié</span>
+                  <span></span>
+                  <span>Vie</span>
+                  <span></span>
+                  <span>Dom</span>
+                </div>
+                <div id="heatmapGrid" class="heatmap-grid" role="grid" aria-label="Mapa de calor anual de ocupación"></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Leyenda accesible -->
+          <div id="heatmapLegend" class="mt-4 pt-3 border-t flex flex-wrap items-center justify-between gap-3 text-xs" style="border-color: var(--border-color); color: var(--text-secondary);">
+            <div class="flex flex-wrap items-center gap-3">
+              <span class="inline-flex items-center gap-1.5"><span class="inline-block w-3.5 h-3.5 rounded hm-level-0 border border-slate-400/30"></span> Desocupado</span>
+              <span class="inline-flex items-center gap-1.5"><span class="inline-block w-3.5 h-3.5 rounded hm-state-comprometido"></span> Comprometido</span>
+              <span class="inline-flex items-center gap-1.5"><span class="inline-block w-3.5 h-3.5 rounded hm-state-comprometido hm-overdue"></span> Compromiso vencido</span>
+              <span class="inline-flex items-center gap-1.5"><span class="inline-block w-3.5 h-3.5 rounded hm-level-4"></span> Ocupado (pagado)</span>
+            </div>
+            <div class="flex items-center gap-1.5">
+              <span>Menor</span>
+              <span class="inline-block w-3 h-3 rounded hm-level-0"></span>
+              <span class="inline-block w-3 h-3 rounded hm-level-1"></span>
+              <span class="inline-block w-3 h-3 rounded hm-level-2"></span>
+              <span class="inline-block w-3 h-3 rounded hm-level-3"></span>
+              <span class="inline-block w-3 h-3 rounded hm-level-4"></span>
+              <span>100%</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ===================================================================
+           PESTAÑA 2: CONSULTA DE DISPONIBILIDAD PARA NUEVOS CLIENTES (RF-13 a RF-15)
+           =================================================================== -->
+      <section id="panelAvailability" role="tabpanel" aria-labelledby="tabBtnAvailability" class="hidden surface-card p-4 sm:p-6 space-y-5">
+        <div class="border-b pb-4" style="border-color: var(--border-color);">
+          <h2 class="text-lg sm:text-xl font-extrabold tracking-tight">Consultar Disponibilidad para Nuevos Clientes</h2>
+          <p class="text-xs sm:text-sm mt-0.5" style="color: var(--text-secondary);">
+            Muestra exclusivamente propiedades activas 100% libres en todas las noches del rango (modelo BNB: el día de check-out queda libre para un nuevo check-in).
+          </p>
+        </div>
+
+        <form id="availabilityForm" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3 items-end" novalidate>
+          <div>
+            <label for="availCheckIn" class="block text-xs font-semibold mb-1">Check-in *</label>
+            <input type="date" id="availCheckIn" class="form-input" required>
+          </div>
+          <div>
+            <label for="availCheckOut" class="block text-xs font-semibold mb-1">Check-out *</label>
+            <input type="date" id="availCheckOut" class="form-input" required>
+          </div>
+          <div>
+            <label for="availType" class="block text-xs font-semibold mb-1">Tipo</label>
+            <select id="availType" class="form-input">
+              <option value="todos">Todos</option>
+              <option value="apartamento">Apartamento</option>
+              <option value="casa">Casa</option>
+              <option value="local">Local</option>
+            </select>
+          </div>
+          <div>
+            <label for="availLocation" class="block text-xs font-semibold mb-1">Ciudad / Región</label>
+            <input type="text" id="availLocation" class="form-input" placeholder="Ej: Valparaíso">
+          </div>
+          <div>
+            <label for="availCapacity" class="block text-xs font-semibold mb-1">Capacidad mín.</label>
+            <input type="number" id="availCapacity" min="1" step="1" class="form-input" placeholder="1">
+          </div>
+          <div>
+            <button type="submit" class="btn-primary w-full py-2.5 px-4 text-sm cursor-pointer">
+              Buscar libres
+            </button>
+          </div>
+        </form>
+
+        <p id="availabilityError" role="alert" class="hidden text-xs font-medium text-rose-700 dark:text-rose-300 bg-rose-50 dark:bg-rose-950/50 border border-rose-200 dark:border-rose-800 rounded-lg px-3 py-2"></p>
+
+        <div id="availabilityResults" class="space-y-3"></div>
+      </section>
+
+      <!-- ===================================================================
+           PESTAÑA 3: POOL DE PROPIEDADES (RF-1 a RF-5)
+           =================================================================== -->
+      <section id="panelProperties" role="tabpanel" aria-labelledby="tabBtnProperties" class="hidden surface-card p-4 sm:p-6 space-y-5">
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 border-b pb-4" style="border-color: var(--border-color);">
+          <div>
+            <h2 class="text-lg sm:text-xl font-extrabold tracking-tight">Pool de Propiedades</h2>
+            <p class="text-xs sm:text-sm mt-0.5" style="color: var(--text-secondary);">
+              Apartamentos, casas y locales en todo el país. Las propiedades con historial se archivan para conservar trazabilidad.
+            </p>
+          </div>
+          <button type="button" id="btnNewProperty" class="btn-primary px-4 py-2 text-sm cursor-pointer self-start sm:self-center">
+            + Nueva Propiedad
           </button>
         </div>
 
-        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
-          <article class="rounded-xl border p-4" style="border-color: var(--border-color); background-color: var(--bg-elevated);">
-            <h2 class="font-bold text-sm mb-1">🔐 Acceso Criptográfico</h2>
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+          <div>
+            <label for="propFilterStatus" class="block text-xs font-semibold mb-1">Estado</label>
+            <select id="propFilterStatus" class="form-input">
+              <option value="activas">Activas</option>
+              <option value="archivadas">Archivadas</option>
+              <option value="todas">Todas</option>
+            </select>
+          </div>
+          <div>
+            <label for="propFilterType" class="block text-xs font-semibold mb-1">Tipo</label>
+            <select id="propFilterType" class="form-input">
+              <option value="todos">Todos</option>
+              <option value="apartamento">Apartamento</option>
+              <option value="casa">Casa</option>
+              <option value="local">Local</option>
+            </select>
+          </div>
+          <div>
+            <label for="propFilterLocation" class="block text-xs font-semibold mb-1">Ciudad / Región</label>
+            <input type="text" id="propFilterLocation" class="form-input" placeholder="Filtrar ubicación...">
+          </div>
+          <div>
+            <label for="propFilterText" class="block text-xs font-semibold mb-1">Buscar</label>
+            <input type="search" id="propFilterText" class="form-input" placeholder="Nombre, código, dirección...">
+          </div>
+        </div>
+
+        <div id="propertiesList" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+      </section>
+
+      <!-- ===================================================================
+           PESTAÑA 4: RESPALDO PORTÁTIL MANUAL (RF-24)
+           =================================================================== -->
+      <section id="panelBackup" role="tabpanel" aria-labelledby="tabBtnBackup" class="hidden surface-card p-4 sm:p-6 space-y-5">
+        <div class="border-b pb-4" style="border-color: var(--border-color);">
+          <h2 class="text-lg sm:text-xl font-extrabold tracking-tight">Respaldo y Restauración Manual de Datos</h2>
+          <p class="text-xs sm:text-sm mt-0.5" style="color: var(--text-secondary);">
+            Descarga una copia portátil de todas tus propiedades y reservaciones o restaura un respaldo previo con validación de integridad.
+          </p>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+          <article class="rounded-xl border p-5 space-y-3" style="border-color: var(--border-color); background-color: var(--bg-elevated);">
+            <h3 class="font-bold text-base">📤 Exportar Respaldo Completo</h3>
             <p class="text-xs leading-relaxed" style="color: var(--text-secondary);">
-              Sesión verificada con SHA-256 local y protección activa contra inspección no autorizada.
+              Genera un archivo JSON portátil con todo tu portafolio de propiedades (activas y archivadas) y el historial completo de reservaciones.
             </p>
+            <p id="backupCurrentStats" class="text-xs font-semibold"></p>
+            <button type="button" id="btnExportBackup" class="btn-primary px-4 py-2.5 text-sm cursor-pointer">
+              Descargar Respaldo (.json)
+            </button>
           </article>
-          <article class="rounded-xl border p-4" style="border-color: var(--border-color); background-color: var(--bg-elevated);">
-            <h2 class="font-bold text-sm mb-1">🛡️ Licenciamiento Offline</h2>
+
+          <article class="rounded-xl border p-5 space-y-3" style="border-color: var(--border-color); background-color: var(--bg-elevated);">
+            <h3 class="font-bold text-base">📥 Restaurar desde Respaldo</h3>
             <p class="text-xs leading-relaxed" style="color: var(--text-secondary);">
-              Período de prueba de 7 días y activación por token Base64 compatible con el Administrador de Licencias.
+              Selecciona un archivo de respaldo de Reservas-Calendario. Validaremos su integridad antes de solicitar tu confirmación.
             </p>
-          </article>
-          <article class="rounded-xl border p-4" style="border-color: var(--border-color); background-color: var(--bg-elevated);">
-            <h2 class="font-bold text-sm mb-1">📅 Módulo de Reservas</h2>
-            <p class="text-xs leading-relaxed" style="color: var(--text-secondary);">
-              Espacio preparado para incorporar el calendario interactivo y gestión de citas en las próximas specs.
-            </p>
+            <div>
+              <label for="backupFileInput" class="block text-xs font-semibold mb-1">Archivo de respaldo (.json)</label>
+              <input type="file" id="backupFileInput" accept=".json,application/json" class="form-input text-xs">
+            </div>
+            <div id="backupRestorePreview" class="hidden rounded-lg border p-3 text-xs space-y-2" style="border-color: var(--border-color); background-color: var(--bg-surface);"></div>
+            <button type="button" id="btnConfirmRestore" class="hidden w-full py-2.5 px-4 rounded-lg bg-amber-600 hover:bg-amber-700 text-white text-sm font-semibold cursor-pointer">
+              Confirmar y Restaurar Respaldo
+            </button>
           </article>
         </div>
       </section>
@@ -211,7 +452,7 @@
 
     <footer class="app-footer py-4 px-4 mt-auto">
       <div class="max-w-6xl mx-auto">
-        <div class="footer-credits" id="footerCredits">"Análisis/Diseño de Andres Aguiar V", 2026 12 001, "Santiago de Chile Contacto <a href="tel:+56933395447" class="dev-link">+56933395447</a> - Whatsapp <a href="https://wa.me/56933395447" target="_blank" rel="noopener noreferrer" class="dev-link">+56933395447</a>"</div>
+        <div class="footer-credits" id="footerCredits">"Análisis/Diseño de Andres Aguiar V", 2026 12 002, "Santiago de Chile Contacto <a href="tel:+56933395447" class="dev-link">+56933395447</a> - Whatsapp <a href="https://wa.me/56933395447" target="_blank" rel="noopener noreferrer" class="dev-link">+56933395447</a>"</div>
       </div>
     </footer>
   </div>
@@ -337,12 +578,181 @@
     </div>
   </dialog>
 
+  <!-- =========================================================================
+       DIALOG NATIVO: DETALLE DEL DÍA / RESERVACIÓN (RF-11, RF-12, RF-19, RF-20, RF-23)
+       ========================================================================= -->
+  <dialog id="dayDetailModal" class="app-dialog app-dialog-lg" closedby="any" aria-labelledby="dayDetailTitle">
+    <div class="p-5 sm:p-6 space-y-4">
+      <div class="flex items-start justify-between gap-3 border-b pb-3" style="border-color: var(--border-color);">
+        <div>
+          <h1 id="dayDetailTitle" class="text-lg font-extrabold tracking-tight">Detalle del Día</h1>
+          <p id="dayDetailSubtitle" class="text-xs mt-0.5" style="color: var(--text-secondary);"></p>
+        </div>
+        <button type="button" id="closeDayDetailBtn" aria-label="Cerrar detalle" class="px-2.5 py-1 rounded-lg border text-sm font-semibold cursor-pointer hover:opacity-80" style="border-color: var(--border-color);">✕</button>
+      </div>
+      <div id="dayDetailBody" class="space-y-3"></div>
+    </div>
+  </dialog>
+
+  <!-- =========================================================================
+       DIALOG NATIVO: CREAR / EDITAR PROPIEDAD (RF-1 a RF-3)
+       ========================================================================= -->
+  <dialog id="propertyFormModal" class="app-dialog app-dialog-lg" closedby="any" aria-labelledby="propertyFormTitle">
+    <div class="p-5 sm:p-6 space-y-4">
+      <div class="flex items-start justify-between gap-3 border-b pb-3" style="border-color: var(--border-color);">
+        <h1 id="propertyFormTitle" class="text-lg font-extrabold tracking-tight">Nueva Propiedad</h1>
+        <button type="button" id="closePropertyFormBtn" aria-label="Cerrar formulario de propiedad" class="px-2.5 py-1 rounded-lg border text-sm font-semibold cursor-pointer hover:opacity-80" style="border-color: var(--border-color);">✕</button>
+      </div>
+
+      <form id="propertyForm" class="space-y-3" novalidate>
+        <input type="hidden" id="propIdInput">
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label for="propNombreInput" class="block text-xs font-semibold mb-1">Nombre / Código *</label>
+            <input type="text" id="propNombreInput" class="form-input" placeholder="Ej: Depto Costanera 402" required autofocus>
+          </div>
+          <div>
+            <label for="propTipoInput" class="block text-xs font-semibold mb-1">Tipo *</label>
+            <select id="propTipoInput" class="form-input" required>
+              <option value="apartamento">Apartamento</option>
+              <option value="casa">Casa</option>
+              <option value="local">Local</option>
+            </select>
+          </div>
+          <div>
+            <label for="propCiudadInput" class="block text-xs font-semibold mb-1">Ciudad / Comuna *</label>
+            <input type="text" id="propCiudadInput" class="form-input" placeholder="Ej: Viña del Mar" required>
+          </div>
+          <div>
+            <label for="propRegionInput" class="block text-xs font-semibold mb-1">Región *</label>
+            <input type="text" id="propRegionInput" class="form-input" placeholder="Ej: Valparaíso" required>
+          </div>
+          <div class="sm:col-span-2">
+            <label for="propDireccionInput" class="block text-xs font-semibold mb-1">Dirección exacta</label>
+            <input type="text" id="propDireccionInput" class="form-input" placeholder="Calle, número, referencia">
+          </div>
+          <div>
+            <label for="propCapacidadInput" class="block text-xs font-semibold mb-1">Capacidad (personas)</label>
+            <input type="number" id="propCapacidadInput" min="1" step="1" value="2" class="form-input">
+          </div>
+          <div>
+            <label for="propTarifaDiaInput" class="block text-xs font-semibold mb-1">Tarifa por día ($)</label>
+            <input type="number" id="propTarifaDiaInput" min="0" step="1000" value="0" class="form-input">
+          </div>
+          <div>
+            <label for="propTarifaSemanaInput" class="block text-xs font-semibold mb-1">Tarifa por semana ($)</label>
+            <input type="number" id="propTarifaSemanaInput" min="0" step="1000" value="0" class="form-input">
+          </div>
+          <div>
+            <label for="propTarifaMesInput" class="block text-xs font-semibold mb-1">Tarifa por mes ($)</label>
+            <input type="number" id="propTarifaMesInput" min="0" step="1000" value="0" class="form-input">
+          </div>
+          <div class="sm:col-span-2">
+            <label for="propNotasInput" class="block text-xs font-semibold mb-1">Notas / Equipamiento</label>
+            <textarea id="propNotasInput" rows="2" class="form-input" placeholder="Estacionamiento, wifi, reglas, etc."></textarea>
+          </div>
+        </div>
+
+        <p id="propertyFormError" role="alert" class="hidden text-xs font-medium text-rose-700 dark:text-rose-300 bg-rose-50 dark:bg-rose-950/50 border border-rose-200 dark:border-rose-800 rounded-lg px-3 py-2"></p>
+
+        <div class="flex justify-end gap-2 pt-2">
+          <button type="button" id="cancelPropertyFormBtn" class="px-4 py-2 rounded-lg border text-sm font-semibold cursor-pointer" style="border-color: var(--border-color);">Cancelar</button>
+          <button type="submit" class="btn-primary px-5 py-2 text-sm cursor-pointer">Guardar Propiedad</button>
+        </div>
+      </form>
+    </div>
+  </dialog>
+
+  <!-- =========================================================================
+       DIALOG NATIVO: CREAR / EDITAR RESERVACIÓN (RF-16 a RF-20)
+       ========================================================================= -->
+  <dialog id="bookingFormModal" class="app-dialog app-dialog-lg" closedby="any" aria-labelledby="bookingFormTitle">
+    <div class="p-5 sm:p-6 space-y-4">
+      <div class="flex items-start justify-between gap-3 border-b pb-3" style="border-color: var(--border-color);">
+        <div>
+          <h1 id="bookingFormTitle" class="text-lg font-extrabold tracking-tight">Nueva Reservación</h1>
+          <p id="bookingNightsSummary" class="text-xs mt-0.5" style="color: var(--text-secondary);">Modelo BNB: check-out queda libre para nuevo check-in.</p>
+        </div>
+        <button type="button" id="closeBookingFormBtn" aria-label="Cerrar formulario de reservación" class="px-2.5 py-1 rounded-lg border text-sm font-semibold cursor-pointer hover:opacity-80" style="border-color: var(--border-color);">✕</button>
+      </div>
+
+      <form id="bookingForm" class="space-y-3" novalidate>
+        <input type="hidden" id="bookingIdInput">
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div class="sm:col-span-2">
+            <label for="bookingPropInput" class="block text-xs font-semibold mb-1">Propiedad *</label>
+            <select id="bookingPropInput" class="form-input" required></select>
+          </div>
+          <div>
+            <label for="bookingCheckInInput" class="block text-xs font-semibold mb-1">Fecha Check-in *</label>
+            <input type="date" id="bookingCheckInInput" class="form-input" required>
+          </div>
+          <div>
+            <label for="bookingCheckOutInput" class="block text-xs font-semibold mb-1">Fecha Check-out *</label>
+            <input type="date" id="bookingCheckOutInput" class="form-input" required>
+          </div>
+          <div>
+            <label for="bookingEstadoInput" class="block text-xs font-semibold mb-1">Estado *</label>
+            <select id="bookingEstadoInput" class="form-input" required>
+              <option value="comprometido">Comprometido (Pendiente confirmación)</option>
+              <option value="ocupado">Ocupado (Confirmado / Pagado)</option>
+            </select>
+          </div>
+          <div>
+            <label for="bookingModalidadInput" class="block text-xs font-semibold mb-1">Modalidad *</label>
+            <select id="bookingModalidadInput" class="form-input" required>
+              <option value="dias">Días</option>
+              <option value="semanas">Semanas</option>
+              <option value="meses">Meses</option>
+            </select>
+          </div>
+          <div>
+            <label for="bookingClienteInput" class="block text-xs font-semibold mb-1">Nombre del cliente *</label>
+            <input type="text" id="bookingClienteInput" class="form-input" placeholder="Nombre y apellido" required>
+          </div>
+          <div>
+            <label for="bookingTelefonoInput" class="block text-xs font-semibold mb-1">Teléfono / WhatsApp</label>
+            <input type="tel" id="bookingTelefonoInput" class="form-input" placeholder="+56912345678">
+          </div>
+          <div>
+            <label for="bookingMontoInput" class="block text-xs font-semibold mb-1">Monto estimado ($)</label>
+            <input type="number" id="bookingMontoInput" min="0" step="1000" value="0" class="form-input">
+          </div>
+          <div>
+            <label for="bookingAbonoInput" class="block text-xs font-semibold mb-1">Abono recibido ($)</label>
+            <input type="number" id="bookingAbonoInput" min="0" step="1000" value="0" class="form-input">
+          </div>
+          <div id="bookingFechaLimiteWrap" class="sm:col-span-2">
+            <label for="bookingFechaLimiteInput" class="block text-xs font-semibold mb-1">Fecha límite de confirmación (opcional, solo alerta visual)</label>
+            <input type="date" id="bookingFechaLimiteInput" class="form-input">
+          </div>
+          <div class="sm:col-span-2">
+            <label for="bookingObsInput" class="block text-xs font-semibold mb-1">Observaciones</label>
+            <textarea id="bookingObsInput" rows="2" class="form-input" placeholder="Hora estimada de llegada, notas de pago, etc."></textarea>
+          </div>
+        </div>
+
+        <p id="bookingFormError" role="alert" class="hidden text-xs font-medium text-rose-700 dark:text-rose-300 bg-rose-50 dark:bg-rose-950/50 border border-rose-200 dark:border-rose-800 rounded-lg px-3 py-2"></p>
+
+        <div class="flex justify-end gap-2 pt-2">
+          <button type="button" id="cancelBookingFormBtn" class="px-4 py-2 rounded-lg border text-sm font-semibold cursor-pointer" style="border-color: var(--border-color);">Cancelar</button>
+          <button type="submit" class="btn-primary px-5 py-2 text-sm cursor-pointer">Guardar Reservación</button>
+        </div>
+      </form>
+    </div>
+  </dialog>
+
   <!-- Contenedor de notificaciones Toast -->
   <div id="toastContainer" class="toast-container" aria-live="polite" aria-atomic="true"></div>
 
   <!-- Scripts en orden estricto de dependencias (compatible con file://) -->
   <script src="assets/js/security.js"></script>
   <script src="assets/js/license.js"></script>
+  <script src="assets/js/bookingDomain.js"></script>
+  <script src="assets/js/bookingStorage.js"></script>
+  <script src="assets/js/bookingUI.js"></script>
   <script src="assets/js/app.js"></script>
 </body>
 </html>

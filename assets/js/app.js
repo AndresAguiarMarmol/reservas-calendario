@@ -440,6 +440,9 @@
         els.appShell.classList.remove('hidden');
         els.appShell.classList.add('flex');
       }
+      if (root && root.BookingUI && typeof root.BookingUI.mount === 'function') {
+        root.BookingUI.mount({ notify: showToast });
+      }
     }
 
     async function refreshAppState() {

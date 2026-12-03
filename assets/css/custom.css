@@ -17,6 +17,16 @@
   --radius-lg: 16px;
   --shadow-sm: 0 2px 6px rgba(15, 23, 42, 0.06);
   --shadow-lg: 0 20px 45px rgba(15, 23, 42, 0.14);
+
+  /* Paleta Mapa de Calor tipo GitHub (Modo Claro - WCAG AA) */
+  --hm-0: #E2E8F0;
+  --hm-1: #A7F3D0;
+  --hm-2: #34D399;
+  --hm-3: #10B981;
+  --hm-4: #047857;
+  --hm-committed: #F59E0B;
+  --hm-committed-border: #B45309;
+  --hm-overdue-ring: #DC2626;
 }
 
 :root:has(> head > meta[name="color-scheme"][content="dark"]),
@@ -32,6 +42,16 @@ html.dark {
   --border-color: #1F2937;
   --shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.35);
   --shadow-lg: 0 24px 55px rgba(0, 0, 0, 0.55);
+
+  /* Paleta Mapa de Calor tipo GitHub (Modo Oscuro - WCAG AA) */
+  --hm-0: #1E293B;
+  --hm-1: #064E3B;
+  --hm-2: #047857;
+  --hm-3: #10B981;
+  --hm-4: #34D399;
+  --hm-committed: #D97706;
+  --hm-committed-border: #FBBF24;
+  --hm-overdue-ring: #F87171;
 }
 
 :root:has(> head > meta[name="color-scheme"][content="light"]) {
@@ -200,3 +220,169 @@ html.dark .toast-item {
     max-width: none;
   }
 }
+
+/* ==========================================================================
+   SPEC 002 — Pestañas Operativas, Formularios y Mapa de Calor tipo GitHub
+   ========================================================================== */
+
+.form-input {
+  width: 100%;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border-color);
+  background-color: var(--bg-surface);
+  color: var(--text-primary);
+  padding: 0.55rem 0.75rem;
+  font-size: 0.875rem;
+  transition: border-color 150ms ease, box-shadow 150ms ease;
+}
+
+.form-input:focus {
+  border-color: var(--accent-color);
+}
+
+.tab-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.5rem 0.9rem;
+  border-radius: 9999px;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  border: 1px solid var(--border-color);
+  background-color: var(--bg-surface);
+  color: var(--text-secondary);
+  cursor: pointer;
+  transition: all 140ms ease;
+}
+
+.tab-pill:hover {
+  color: var(--text-primary);
+  border-color: var(--accent-color);
+}
+
+.tab-pill.active,
+.tab-pill[aria-selected="true"] {
+  background-color: var(--accent-color);
+  border-color: var(--accent-color);
+  color: #FFFFFF;
+  box-shadow: var(--shadow-sm);
+}
+
+/* Contenedor desplazable horizontalmente en pantallas móviles (375px) */
+.heatmap-scroll {
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding-bottom: 0.5rem;
+  -webkit-overflow-scrolling: touch;
+}
+
+.heatmap-board {
+  display: inline-flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  min-width: max-content;
+}
+
+.heatmap-months-row {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 14px;
+  gap: 3px;
+  padding-left: 34px;
+  font-size: 0.6875rem;
+  font-weight: 600;
+  color: var(--text-secondary);
+  height: 16px;
+}
+
+.heatmap-body-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+}
+
+.heatmap-weekdays {
+  display: grid;
+  grid-template-rows: repeat(7, 14px);
+  gap: 3px;
+  width: 28px;
+  flex-shrink: 0;
+  font-size: 0.625rem;
+  font-weight: 600;
+  color: var(--text-secondary);
+  line-height: 14px;
+  text-align: right;
+}
+
+.heatmap-grid {
+  display: grid;
+  grid-template-rows: repeat(7, 14px);
+  grid-auto-flow: column;
+  grid-auto-columns: 14px;
+  gap: 3px;
+}
+
+.hm-cell {
+  width: 14px;
+  height: 14px;
+  padding: 0;
+  border-radius: 3px;
+  border: 1px solid rgba(15, 23, 42, 0.08);
+  cursor: pointer;
+  position: relative;
+  transition: transform 100ms ease, box-shadow 100ms ease;
+}
+
+html.dark .hm-cell {
+  border-color: rgba(255, 255, 255, 0.08);
+}
+
+.hm-cell:hover {
+  transform: scale(1.25);
+  z-index: 2;
+  box-shadow: 0 0 0 2px var(--accent-color);
+}
+
+.hm-cell-empty {
+  width: 14px;
+  height: 14px;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.hm-level-0 { background-color: var(--hm-0); }
+.hm-level-1 { background-color: var(--hm-1); }
+.hm-level-2 { background-color: var(--hm-2); }
+.hm-level-3 { background-color: var(--hm-3); }
+.hm-level-4 { background-color: var(--hm-4); }
+
+.hm-state-comprometido {
+  background-color: var(--hm-committed);
+  border-color: var(--hm-committed-border);
+}
+
+.hm-has-committed::after {
+  content: "";
+  position: absolute;
+  top: 1px;
+  right: 1px;
+  width: 4px;
+  height: 4px;
+  border-radius: 9999px;
+  background-color: var(--hm-committed);
+  box-shadow: 0 0 0 1px var(--bg-surface);
+}
+
+.hm-overdue {
+  box-shadow: inset 0 0 0 2px var(--hm-overdue-ring);
+}
+
+.hm-today {
+  outline: 2px solid var(--accent-color);
+  outline-offset: 1px;
+}
+
+dialog.app-dialog-lg {
+  width: min(95vw, 42rem);
+}
+

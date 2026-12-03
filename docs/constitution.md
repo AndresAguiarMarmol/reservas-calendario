@@ -6,3 +6,4 @@
 4. **Diseño limpio, responsivo y firma reglamentaria:** Interfaz Mobile-First adaptable a móvil (375px–390px) y escritorio, con soporte de modo Claro/Oscuro persistente, encabezado sobrio con indicador de estado de licencia visible en todo dispositivo y pie de página obligatorio con créditos de autoría (`Análisis/Diseño de Andres Aguiar V`), versión fija de compilación (`YYYY MM NNN`) y contacto directo.
 5. **Resiliencia de datos y accesibilidad:** Toda persistencia local se maneja defensivamente tolerando modo incógnito, datos corruptos o borrado parcial. Los controles, formularios y diálogos cumplen contraste accesible WCAG AA y navegación completa por teclado.
 6. **Metodología SDD y verificación continua (TDD):** Ninguna funcionalidad se codifica sin especificación aprobada en sintaxis EARS. Toda tarea se implementa mediante ciclo TDD estricto (`node --test`), manteniendo `AGENTS.md` y `memory.md` sincronizados en cada cierre.
+
