@@ -38,6 +38,14 @@
     return null;
   }
 
+  function getReports() {
+    if (root && root.ReportsDomain) return root.ReportsDomain;
+    if (typeof module === 'object' && module.exports && typeof require === 'function') {
+      return require('./reportsDomain.js');
+    }
+    return null;
+  }
+
   function escapeHtml(str) {
     return String(str === null || str === undefined ? '' : str)
       .replace(/&/g, '&amp;')
@@ -131,10 +139,13 @@
     const availCitySel = document.getElementById('availLocation');
     const propFilterStateSel = document.getElementById('propFilterState');
     const propFilterCitySel = document.getElementById('propFilterLocation');
+    const repStateSel = document.getElementById('reportFilterState');
+    const repCitySel = document.getElementById('reportFilterCity');
 
     populateCitySelect(hmCitySel, hmStateSel ? hmStateSel.value : 'todos');
     populateCitySelect(availCitySel, availStateSel ? availStateSel.value : 'todos');
     populateCitySelect(propFilterCitySel, propFilterStateSel ? propFilterStateSel.value : 'todos');
+    populateCitySelect(repCitySel, repStateSel ? repStateSel.value : 'todos');
   }
 
   function obtenerHoyISO() {
@@ -187,6 +198,8 @@
   let selectedPropertyId = '';
   let lastHeatmapResult = null;
   let pendingBackupPayload = null;
+  let activeReportView = 'properties';
+  let lastReportData = null;
 
   function openDialogSafe(dialogEl) {
     if (!dialogEl) return;
@@ -502,11 +515,391 @@
     statsEl.textContent = `Actualmente: ${properties.length} propiedades (${activas} activas) y ${bookings.length} reservaciones (${vigentes} vigentes).`;
   }
 
+  function renderReports() {
+    const Domain = getDomain();
+    const Reports = getReports();
+    const kpiGrid = document.getElementById('reportsKpiGrid');
+    const bodyEl = document.getElementById('reportContentBody');
+    const errEl = document.getElementById('reportsError');
+    const captionEl = document.getElementById('reportsPeriodCaption');
+    if (!Reports || !kpiGrid || !bodyEl) return;
+
+    const fromEl = document.getElementById('reportDateFrom');
+    const toEl = document.getElementById('reportDateTo');
+    const typeEl = document.getElementById('reportFilterType');
+    const stateEl = document.getElementById('reportFilterState');
+    const cityEl = document.getElementById('reportFilterCity');
+
+    const desde = fromEl ? fromEl.value : '';
+    const hasta = toEl ? toEl.value : '';
+
+    const rep = Reports.generarReportesGestion({
+      properties,
+      bookings,
+      desde,
+      hasta,
+      filtros: {
+        tipo: typeEl ? typeEl.value : 'todos',
+        estadoGeo: stateEl ? stateEl.value : 'todos',
+        ubicacion: cityEl ? cityEl.value : ''
+      },
+      hoyISO: obtenerHoyISO()
+    });
+
+    if (!rep.ok) {
+      lastReportData = null;
+      if (errEl) {
+        errEl.textContent = rep.error;
+        errEl.classList.remove('hidden');
+      }
+      kpiGrid.innerHTML = '';
+      bodyEl.innerHTML = '';
+      return;
+    }
+
+    lastReportData = rep;
+    if (errEl) errEl.classList.add('hidden');
+    if (captionEl) {
+      captionEl.textContent = `Período ${rep.periodo.desde} a ${rep.periodo.hasta} (${rep.periodo.totalDiasPeriodo} días · ${rep.periodo.propiedadesConsideradas} propiedades activas) · Ingresos prorrateados por noches (BNB).`;
+    }
+
+    const k = rep.kpis;
+    kpiGrid.innerHTML = `
+      <div class="rounded-xl border p-3" style="border-color: var(--border-color); background-color: var(--bg-elevated);">
+        <p class="text-[11px] font-semibold" style="color: var(--text-secondary);">Ocupación efectiva</p>
+        <p class="text-xl font-extrabold text-emerald-600 dark:text-emerald-400 tabular-nums">${k.tasaOcupacion}%</p>
+        <p class="text-[11px]" style="color: var(--text-secondary);">${k.nochesOcupadas} / ${k.nochesDisponibles} noches disp.</p>
+      </div>
+      <div class="rounded-xl border p-3" style="border-color: var(--border-color); background-color: var(--bg-elevated);">
+        <p class="text-[11px] font-semibold" style="color: var(--text-secondary);">Ingresos confirmados</p>
+        <p class="text-xl font-extrabold text-emerald-600 dark:text-emerald-400 tabular-nums">${formatearMonedaUSD(k.ingresosConfirmados)}</p>
+        <p class="text-[11px]" style="color: var(--text-secondary);">Prorrateado al período</p>
+      </div>
+      <div class="rounded-xl border p-3" style="border-color: var(--border-color); background-color: var(--bg-elevated);">
+        <p class="text-[11px] font-semibold" style="color: var(--text-secondary);">Saldo por cobrar</p>
+        <p class="text-xl font-extrabold ${k.saldoPorCobrar > 0 ? 'text-amber-600 dark:text-amber-400' : ''} tabular-nums">${formatearMonedaUSD(k.saldoPorCobrar)}</p>
+        <p class="text-[11px]" style="color: var(--text-secondary);">Comprometido: ${formatearMonedaUSD(k.ingresosComprometidos)}</p>
+      </div>
+      <div class="rounded-xl border p-3" style="border-color: var(--border-color); background-color: var(--bg-elevated);">
+        <p class="text-[11px] font-semibold" style="color: var(--text-secondary);">ADR / RevPAR</p>
+        <p class="text-base sm:text-lg font-extrabold tabular-nums">${formatearMonedaUSD(k.adr)}</p>
+        <p class="text-[11px]" style="color: var(--text-secondary);">RevPAR: ${formatearMonedaUSD(k.revpar)} · Canc: ${k.tasaCancelacion}% (${k.totalCanceladas})</p>
+      </div>
+    `;
+
+    // Renderizar sub-reporte activo
+    if (activeReportView === 'properties') {
+      if (rep.porPropiedad.length === 0) {
+        bodyEl.innerHTML = '<p class="text-xs py-6 text-center" style="color: var(--text-secondary);">No hay propiedades para mostrar con estos filtros.</p>';
+        return;
+      }
+      bodyEl.innerHTML = `
+        <h3 class="text-sm font-bold">Desempeño y Rentabilidad por Propiedad (${rep.porPropiedad.length})</h3>
+        <div class="report-table-wrap">
+          <table class="report-table">
+            <thead>
+              <tr>
+                <th>Propiedad</th>
+                <th>Estado / Ciudad</th>
+                <th>Noches Ocup.</th>
+                <th>Comprom.</th>
+                <th>Ocupación</th>
+                <th>Ingresos Conf.</th>
+                <th>Por Cobrar</th>
+                <th>ADR</th>
+                <th class="no-print">Acción</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${rep.porPropiedad.map(row => `
+                <tr>
+                  <td>
+                    <strong>${escapeHtml(row.propiedad.nombre)}</strong>
+                    <div class="text-[11px]" style="color: var(--text-secondary);">${etiquetaTipoPropiedad(row.propiedad.tipo)}${row.propiedad.activa === false ? ' · Archivada' : ''}</div>
+                  </td>
+                  <td>${escapeHtml(obtenerUbicacionPropiedad(row.propiedad))}</td>
+                  <td class="font-semibold tabular-nums">${row.nochesOcupadas}</td>
+                  <td class="text-amber-600 dark:text-amber-400 font-semibold tabular-nums">${row.nochesComprometidas}</td>
+                  <td class="whitespace-nowrap">
+                    <span class="occ-bar"><span class="occ-bar-fill" style="width:${Math.min(100, row.tasaOcupacion)}%"></span></span>
+                    <strong class="tabular-nums">${row.tasaOcupacion}%</strong>
+                  </td>
+                  <td class="font-bold text-emerald-700 dark:text-emerald-400 tabular-nums">${formatearMonedaUSD(row.ingresosConfirmados)}</td>
+                  <td class="${row.saldoPendiente > 0 ? 'text-amber-700 dark:text-amber-400 font-semibold' : ''} tabular-nums">${formatearMonedaUSD(row.saldoPendiente)}</td>
+                  <td class="tabular-nums">${formatearMonedaUSD(row.adr)}</td>
+                  <td class="no-print">
+                    <button type="button" data-action="view-prop-map" data-prop-id="${escapeHtml(row.propiedad.id)}" class="px-2 py-1 rounded border text-xs font-semibold cursor-pointer" style="border-color: var(--border-color);">🔥 Mapa</button>
+                  </td>
+                </tr>
+              `).join('')}
+            </tbody>
+          </table>
+        </div>
+      `;
+      return;
+    }
+
+    if (activeReportView === 'states') {
+      if (rep.porEstado.length === 0) {
+        bodyEl.innerHTML = '<p class="text-xs py-6 text-center" style="color: var(--text-secondary);">No hay datos por Estado para el período seleccionado.</p>';
+        return;
+      }
+      bodyEl.innerHTML = `
+        <h3 class="text-sm font-bold">Desempeño Geográfico por Estado de Venezuela (${rep.porEstado.length})</h3>
+        <div class="report-table-wrap">
+          <table class="report-table">
+            <thead>
+              <tr>
+                <th>Estado (Venezuela)</th>
+                <th>Propiedades</th>
+                <th>Ciudades</th>
+                <th>Noches Ocup.</th>
+                <th>Comprom.</th>
+                <th>Ocupación</th>
+                <th>Ingresos Conf.</th>
+                <th>Por Cobrar</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${rep.porEstado.map(row => `
+                <tr>
+                  <td><strong>${escapeHtml(row.estado)}</strong></td>
+                  <td class="tabular-nums">${row.propiedadesCount}</td>
+                  <td class="tabular-nums">${row.ciudadesCount}</td>
+                  <td class="font-semibold tabular-nums">${row.nochesOcupadas}</td>
+                  <td class="text-amber-600 dark:text-amber-400 font-semibold tabular-nums">${row.nochesComprometidas}</td>
+                  <td class="whitespace-nowrap">
+                    <span class="occ-bar"><span class="occ-bar-fill" style="width:${Math.min(100, row.tasaOcupacion)}%"></span></span>
+                    <strong class="tabular-nums">${row.tasaOcupacion}%</strong>
+                  </td>
+                  <td class="font-bold text-emerald-700 dark:text-emerald-400 tabular-nums">${formatearMonedaUSD(row.ingresosConfirmados)}</td>
+                  <td class="${row.saldoPendiente > 0 ? 'text-amber-700 dark:text-amber-400 font-semibold' : ''} tabular-nums">${formatearMonedaUSD(row.saldoPendiente)}</td>
+                </tr>
+              `).join('')}
+            </tbody>
+          </table>
+        </div>
+      `;
+      return;
+    }
+
+    if (activeReportView === 'receivables') {
+      if (rep.cuentasPorCobrar.length === 0) {
+        bodyEl.innerHTML = '<p class="text-xs py-6 text-center text-emerald-700 dark:text-emerald-300 font-semibold">✅ No hay saldos por cobrar ni reservaciones comprometidas pendientes en este período.</p>';
+        return;
+      }
+      bodyEl.innerHTML = `
+        <h3 class="text-sm font-bold">Cuentas por Cobrar y Compromisos Pendientes (${rep.cuentasPorCobrar.length})</h3>
+        <div class="report-table-wrap">
+          <table class="report-table">
+            <thead>
+              <tr>
+                <th>Cliente</th>
+                <th>Propiedad</th>
+                <th>Fechas</th>
+                <th>Estado</th>
+                <th>Estimado</th>
+                <th>Abono</th>
+                <th>Saldo Pend.</th>
+                <th class="no-print">Acciones</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${rep.cuentasPorCobrar.map(row => `
+                <tr>
+                  <td>
+                    <strong>${escapeHtml(row.reservacion.clienteNombre)}</strong>
+                    ${row.reservacion.clienteTelefono ? `<div class="text-[11px]" style="color: var(--text-secondary);">${escapeHtml(row.reservacion.clienteTelefono)}</div>` : ''}
+                  </td>
+                  <td>
+                    ${escapeHtml(row.propiedad ? row.propiedad.nombre : 'Propiedad')}
+                    <div class="text-[11px]" style="color: var(--text-secondary);">${escapeHtml(obtenerUbicacionPropiedad(row.propiedad))}</div>
+                  </td>
+                  <td class="font-mono text-xs whitespace-nowrap">${escapeHtml(row.reservacion.checkIn)} → ${escapeHtml(row.reservacion.checkOut)}</td>
+                  <td>
+                    ${row.reservacion.estado === 'ocupado'
+                      ? '<span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-100 text-emerald-800 dark:bg-emerald-950/70 dark:text-emerald-300">Ocupado</span>'
+                      : `<span class="px-2 py-0.5 rounded-full text-[11px] font-semibold ${row.vencida ? 'bg-rose-100 text-rose-800 dark:bg-rose-950/70 dark:text-rose-300' : 'bg-amber-100 text-amber-800 dark:bg-amber-950/70 dark:text-amber-300'}">${row.vencida ? 'Comprometido · Vencido' : 'Comprometido'}</span>`}
+                  </td>
+                  <td class="tabular-nums">${formatearMonedaUSD(row.montoEstimado)}</td>
+                  <td class="tabular-nums">${formatearMonedaUSD(row.abono)}</td>
+                  <td class="font-bold text-amber-700 dark:text-amber-400 tabular-nums">${formatearMonedaUSD(row.saldoPendiente)}</td>
+                  <td class="no-print whitespace-nowrap">
+                    <button type="button" data-action="inspect-booking" data-booking-id="${escapeHtml(row.reservacion.id)}" class="px-2 py-1 rounded border text-xs font-semibold cursor-pointer mr-1" style="border-color: var(--border-color);">Revisar</button>
+                    <button type="button" data-action="whatsapp-booking" data-booking-id="${escapeHtml(row.reservacion.id)}" class="px-2 py-1 rounded bg-green-600 hover:bg-green-700 text-white text-xs font-semibold cursor-pointer">📲 WA</button>
+                  </td>
+                </tr>
+              `).join('')}
+            </tbody>
+          </table>
+        </div>
+      `;
+      return;
+    }
+
+    // Agenda Check-in / Check-out
+    if (rep.agendaMovimientos.length === 0) {
+      bodyEl.innerHTML = '<p class="text-xs py-6 text-center" style="color: var(--text-secondary);">No hay entradas ni salidas programadas en el rango seleccionado.</p>';
+      return;
+    }
+    bodyEl.innerHTML = `
+      <h3 class="text-sm font-bold">Agenda Operativa de Entradas y Salidas (${rep.agendaMovimientos.length} movimientos)</h3>
+      <div class="report-table-wrap">
+        <table class="report-table">
+          <thead>
+            <tr>
+              <th>Fecha</th>
+              <th>Movimiento</th>
+              <th>Propiedad / Ciudad</th>
+              <th>Cliente</th>
+              <th>Estado Reserva</th>
+              <th class="no-print">Acción</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${rep.agendaMovimientos.map(mov => `
+              <tr>
+                <td class="font-mono font-bold whitespace-nowrap">${escapeHtml(mov.fecha)}</td>
+                <td>
+                  ${mov.tipoMovimiento === 'checkout'
+                    ? '<span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-sky-100 text-sky-800 dark:bg-sky-950/70 dark:text-sky-300">🔑 Salida (Check-out)</span>'
+                    : '<span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-800 dark:bg-emerald-950/70 dark:text-emerald-300">🧳 Entrada (Check-in)</span>'}
+                </td>
+                <td>
+                  <strong>${escapeHtml(mov.propiedad ? mov.propiedad.nombre : 'Propiedad')}</strong>
+                  <div class="text-[11px]" style="color: var(--text-secondary);">${escapeHtml(obtenerUbicacionPropiedad(mov.propiedad))}</div>
+                </td>
+                <td>
+                  ${escapeHtml(mov.reservacion.clienteNombre)}
+                  ${mov.reservacion.clienteTelefono ? `<div class="text-[11px]" style="color: var(--text-secondary);">${escapeHtml(mov.reservacion.clienteTelefono)}</div>` : ''}
+                </td>
+                <td>${mov.reservacion.estado === 'ocupado' ? 'Ocupado' : 'Comprometido'}</td>
+                <td class="no-print">
+                  <button type="button" data-action="inspect-booking" data-booking-id="${escapeHtml(mov.reservacion.id)}" class="px-2 py-1 rounded border text-xs font-semibold cursor-pointer" style="border-color: var(--border-color);">Ver</button>
+                </td>
+              </tr>
+            `).join('')}
+          </tbody>
+        </table>
+      </div>
+    `;
+  }
+
+  function exportCurrentReportCsv() {
+    const Domain = getDomain();
+    const Reports = getReports();
+    if (!Reports || !lastReportData || !lastReportData.ok) {
+      notifyFn('No hay datos de reporte válidos para exportar.');
+      return;
+    }
+
+    let columnas = [];
+    let filas = [];
+
+    if (activeReportView === 'properties') {
+      columnas = [
+        { key: 'nombre', label: 'Propiedad' },
+        { key: 'tipo', label: 'Tipo' },
+        { key: 'estado', label: 'Estado' },
+        { key: 'ciudad', label: 'Ciudad' },
+        { key: 'nochesOcupadas', label: 'Noches Ocupadas' },
+        { key: 'nochesComprometidas', label: 'Noches Comprometidas' },
+        { key: 'tasaOcupacion', label: 'Ocupacion %' },
+        { key: 'ingresosConfirmados', label: 'Ingresos Confirmados USD' },
+        { key: 'saldoPendiente', label: 'Saldo por Cobrar USD' },
+        { key: 'adr', label: 'ADR USD' }
+      ];
+      filas = lastReportData.porPropiedad.map(r => ({
+        nombre: r.propiedad.nombre,
+        tipo: etiquetaTipoPropiedad(r.propiedad.tipo),
+        estado: Domain.obtenerEstadoGeoPropiedad(r.propiedad),
+        ciudad: r.propiedad.ciudad,
+        nochesOcupadas: r.nochesOcupadas,
+        nochesComprometidas: r.nochesComprometidas,
+        tasaOcupacion: r.tasaOcupacion,
+        ingresosConfirmados: r.ingresosConfirmados,
+        saldoPendiente: r.saldoPendiente,
+        adr: r.adr
+      }));
+    } else if (activeReportView === 'states') {
+      columnas = [
+        { key: 'estado', label: 'Estado (Venezuela)' },
+        { key: 'propiedadesCount', label: 'Propiedades' },
+        { key: 'ciudadesCount', label: 'Ciudades' },
+        { key: 'nochesOcupadas', label: 'Noches Ocupadas' },
+        { key: 'nochesComprometidas', label: 'Noches Comprometidas' },
+        { key: 'tasaOcupacion', label: 'Ocupacion %' },
+        { key: 'ingresosConfirmados', label: 'Ingresos Confirmados USD' },
+        { key: 'saldoPendiente', label: 'Saldo por Cobrar USD' }
+      ];
+      filas = lastReportData.porEstado;
+    } else if (activeReportView === 'receivables') {
+      columnas = [
+        { key: 'cliente', label: 'Cliente' },
+        { key: 'telefono', label: 'Telefono' },
+        { key: 'propiedad', label: 'Propiedad' },
+        { key: 'estadoGeo', label: 'Estado' },
+        { key: 'checkIn', label: 'Check-in' },
+        { key: 'checkOut', label: 'Check-out' },
+        { key: 'estadoReserva', label: 'Estado Reserva' },
+        { key: 'montoEstimado', label: 'Monto Estimado USD' },
+        { key: 'abono', label: 'Abono USD' },
+        { key: 'saldoPendiente', label: 'Saldo Pendiente USD' },
+        { key: 'vencida', label: 'Limite Vencido' }
+      ];
+      filas = lastReportData.cuentasPorCobrar.map(r => ({
+        cliente: r.reservacion.clienteNombre,
+        telefono: r.reservacion.clienteTelefono || '',
+        propiedad: r.propiedad ? r.propiedad.nombre : '',
+        estadoGeo: r.propiedad ? Domain.obtenerEstadoGeoPropiedad(r.propiedad) : '',
+        checkIn: r.reservacion.checkIn,
+        checkOut: r.reservacion.checkOut,
+        estadoReserva: r.reservacion.estado,
+        montoEstimado: r.montoEstimado,
+        abono: r.abono,
+        saldoPendiente: r.saldoPendiente,
+        vencida: r.vencida ? 'SI' : 'NO'
+      }));
+    } else {
+      columnas = [
+        { key: 'fecha', label: 'Fecha' },
+        { key: 'movimiento', label: 'Movimiento' },
+        { key: 'propiedad', label: 'Propiedad' },
+        { key: 'ubicacion', label: 'Estado / Ciudad' },
+        { key: 'cliente', label: 'Cliente' },
+        { key: 'telefono', label: 'Telefono' },
+        { key: 'estadoReserva', label: 'Estado Reserva' }
+      ];
+      filas = lastReportData.agendaMovimientos.map(m => ({
+        fecha: m.fecha,
+        movimiento: m.tipoMovimiento === 'checkout' ? 'Salida (Check-out)' : 'Entrada (Check-in)',
+        propiedad: m.propiedad ? m.propiedad.nombre : '',
+        ubicacion: obtenerUbicacionPropiedad(m.propiedad),
+        cliente: m.reservacion.clienteNombre,
+        telefono: m.reservacion.clienteTelefono || '',
+        estadoReserva: m.reservacion.estado
+      }));
+    }
+
+    const csvContent = Reports.generarCsvReporte(columnas, filas);
+    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `reporte-${activeReportView}-${lastReportData.periodo.desde}-a-${lastReportData.periodo.hasta}.csv`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+    notifyFn('📤 Reporte CSV descargado (compatible con Excel).');
+  }
+
   function renderAll() {
     syncFilterCitySelects();
     renderExpiredCommittedBanner();
     renderHeatmap();
     renderPropertiesList();
+    renderReports();
     renderBackupStats();
   }
 
@@ -777,6 +1170,7 @@
       heatmap: document.getElementById('panelHeatmap'),
       availability: document.getElementById('panelAvailability'),
       properties: document.getElementById('panelProperties'),
+      reports: document.getElementById('panelReports'),
       backup: document.getElementById('panelBackup')
     };
 
@@ -792,6 +1186,7 @@
 
     if (tabName === 'heatmap') renderHeatmap();
     if (tabName === 'properties') renderPropertiesList();
+    if (tabName === 'reports') renderReports();
     if (tabName === 'backup') renderBackupStats();
   }
 
@@ -899,15 +1294,95 @@
     const availCitySel = document.getElementById('availLocation');
     const propFilterStateSel = document.getElementById('propFilterState');
     const propFilterCitySel = document.getElementById('propFilterLocation');
+    const repStateSel = document.getElementById('reportFilterState');
+    const repCitySel = document.getElementById('reportFilterCity');
     const propEstadoFormSel = document.getElementById('propEstadoInput');
 
     populateVenezuelaStateSelect(hmStateSel, true, 'Todos los Estados');
     populateVenezuelaStateSelect(availStateSel, true, 'Todos');
     populateVenezuelaStateSelect(propFilterStateSel, true, 'Todos los Estados');
+    populateVenezuelaStateSelect(repStateSel, true, 'Todos los Estados');
     populateVenezuelaStateSelect(propEstadoFormSel, false);
 
     syncFilterCitySelects();
     populateCityDatalist(document.getElementById('propCiudadDatalist'), '');
+
+    // Reportes: inicializar rango por defecto ("Este mes") y eventos (Spec 005)
+    const Reports = getReports();
+    const repFrom = document.getElementById('reportDateFrom');
+    const repTo = document.getElementById('reportDateTo');
+    if (Reports && repFrom && repTo && !repFrom.value && !repTo.value) {
+      const initRange = Reports.obtenerRangoPredefinido('este_mes', obtenerHoyISO());
+      repFrom.value = initRange.desde;
+      repTo.value = initRange.hasta;
+    }
+
+    const repPresets = document.getElementById('reportPresetButtons');
+    if (repPresets && Reports) {
+      repPresets.addEventListener('click', (e) => {
+        const btn = e.target.closest('[data-report-preset]');
+        if (!btn) return;
+        const range = Reports.obtenerRangoPredefinido(btn.dataset.reportPreset, obtenerHoyISO());
+        if (repFrom) repFrom.value = range.desde;
+        if (repTo) repTo.value = range.hasta;
+        repPresets.querySelectorAll('[data-report-preset]').forEach(b => b.classList.toggle('active', b === btn));
+        renderReports();
+      });
+    }
+
+    ['reportDateFrom', 'reportDateTo', 'reportFilterType', 'reportFilterCity'].forEach(id => {
+      const el = document.getElementById(id);
+      if (el) el.addEventListener('change', renderReports);
+    });
+    if (repStateSel) {
+      repStateSel.addEventListener('change', () => {
+        populateCitySelect(repCitySel, repStateSel.value);
+        renderReports();
+      });
+    }
+
+    const repSubTabs = document.getElementById('reportSubTabs');
+    if (repSubTabs) {
+      repSubTabs.addEventListener('click', (e) => {
+        const btn = e.target.closest('[data-report-view]');
+        if (!btn) return;
+        activeReportView = btn.dataset.reportView;
+        repSubTabs.querySelectorAll('[data-report-view]').forEach(b => {
+          const sel = b === btn;
+          b.classList.toggle('active', sel);
+          b.setAttribute('aria-selected', String(sel));
+        });
+        renderReports();
+      });
+    }
+
+    const repBody = document.getElementById('reportContentBody');
+    if (repBody) {
+      repBody.addEventListener('click', (e) => {
+        const btn = e.target.closest('[data-action]');
+        if (!btn) return;
+        const action = btn.dataset.action;
+        if (action === 'view-prop-map') {
+          selectedPropertyId = btn.dataset.propId;
+          heatmapMode = 'individual';
+          switchTab('heatmap');
+        } else if (action === 'inspect-booking') {
+          openSingleBookingDetail(btn.dataset.bookingId);
+        } else if (action === 'whatsapp-booking') {
+          const booking = bookings.find(b => b.id === btn.dataset.bookingId);
+          if (!booking) return;
+          const prop = properties.find(p => p.id === booking.propiedadId) || null;
+          const link = Domain.generarEnlaceWhatsAppReserva(booking, prop);
+          if (!link.ok) { notifyFn(`⚠️ ${link.error}`); return; }
+          window.open(link.url, '_blank', 'noopener,noreferrer');
+        }
+      });
+    }
+
+    const btnCsv = document.getElementById('btnExportReportCsv');
+    if (btnCsv) btnCsv.addEventListener('click', exportCurrentReportCsv);
+    const btnPrint = document.getElementById('btnPrintReport');
+    if (btnPrint) btnPrint.addEventListener('click', () => { if (typeof window !== 'undefined') window.print(); });
 
     if (hmStateSel) {
       hmStateSel.addEventListener('change', () => {

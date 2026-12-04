@@ -52,7 +52,11 @@ Registro de todo lo que debe preservarse entre sesiones de trabajo: estructura d
   - Validación 100% offline de tokens Base64 firmados con sal `Halterofilia-SuperSecret-Salt-2026` (delimitadores `|` y `:`), usando el motor SHA-256 JS puro para garantizar funcionamiento real incluso bajo protocolo `file://`.
   - Bloqueo estricto mediante `<dialog id="licenseModal">` (`closedby="none"` + intercepción de `cancel`/`Esc`) cuando expira el trial o la licencia temporal.
 - **Compilación de Versión Fija y Créditos en Footer:**
-  - Formato oficial: `"Análisis/Diseño de Andres Aguiar V", YYYY MM NNN, "Santiago de Chile Contacto +56933395447 - Whatsapp +56933395447"` gestionado por `scripts/compile.js` y `version.json` (versión actual: `2026 12 004`).
+  - Formato oficial: `"Análisis/Diseño de Andres Aguiar V", YYYY MM NNN, "Santiago de Chile Contacto +56933395447 - Whatsapp +56933395447"` gestionado por `scripts/compile.js` y `version.json` (versión actual: `2026 12 005`).
+- **Sección de Reportes Básicos de Gestión Offline (Spec 005):**
+  - Motor puro en `assets/js/reportsDomain.js` con prorrateo proporcional por noches dentro del período consultado (`[desde, hasta + 1 día)`, estándar hotelero/BNB).
+  - 5 reportes en USD filtrables por rango de fechas (con accesos rápidos *Este mes*, *Mes anterior*, *Año actual*, *Próximos 30 días*), Tipo y cascada **Estado → Ciudad**: (1) Resumen Ejecutivo con Ocupación %, Ingresos Confirmados, Comprometido, Saldo por Cobrar, ADR, RevPAR y Tasa de Cancelación; (2) Desempeño y Rentabilidad por Propiedad; (3) Desempeño Geográfico por Estado de Venezuela; (4) Cuentas por Cobrar y Compromisos Pendientes con acciones directas (*Revisar* / *WhatsApp*); y (5) Agenda Cronológica de Check-outs y Check-ins.
+  - Exportación **CSV** RFC 4180 con BOM UTF-8 (`\uFEFF`) compatible con Excel Windows e **Imprimir / Guardar PDF** mediante `@media print` nativo.
 - **Modelo BNB por Noches y Bloqueo Estricto de Solapamientos (Spec 002):**
   - Las reservaciones operan en intervalos semiabiertos `[check-in, check-out)` con estancia mínima de 1 noche: el día de check-out queda disponible para un nuevo check-in el mismo día (`checkInA < checkOutB && checkInB < checkOutA`).
   - Se prohíbe cualquier solapamiento contra reservas en estado **Ocupado** (confirmado/pagado) o **Comprometido** (pendiente de confirmación).
@@ -72,6 +76,11 @@ Registro de todo lo que debe preservarse entre sesiones de trabajo: estructura d
 ---
 
 ## 3. Historial de cambios
+
+### 2026-12-04 — Implementación de Spec 005: Sección de Reportes Básicos de Gestión, Exportación CSV e Impresión (Compilación 2026 12 005)
+- **Motor puro de reportes (T1):** Se creó `assets/js/reportsDomain.js` con prorrateo BNB por noches, KPIs ejecutivos (Ocupación %, Ingresos Confirmados USD, Saldo por Cobrar, ADR, RevPAR, Cancelaciones), rankings por propiedad y Estado de Venezuela, cuentas por cobrar priorizando vencidas, agenda cronológica check-out/check-in y generador CSV UTF-8 BOM (`tests/reports-domain.test.js`).
+- **Interfaz y estilos de impresión (T2 y T3):** Se agregó la pestaña `📊 Reportes` en `index.html`, estilos `.report-table`/`.occ-bar`/`@media print` en `assets/css/custom.css` y la integración completa en `assets/js/bookingUI.js` con cascada Estado → Ciudad, presets de período, acciones directas (*Mapa*, *Revisar*, *WhatsApp*), descarga CSV e impresión nativa (`tests/heatmap-ui.test.js`).
+- **Compilación y publicación (T4):** Se compiló la versión fija `2026 12 005`, pasaron `45/45` pruebas en verde (`npm test`) y se publicó en GitHub (`origin/main`).
 
 ### 2026-12-03 — Implementación de Spec 004: Check-out Automático (+7 Días) en Disponibilidad y Cascada Estado → Ciudad (Compilación 2026 12 004)
 - **Lógica pura (T1):** Se añadieron `calcularCheckOutPorDefecto(checkInISO, dias = 7)` y `obtenerOpcionesCiudadesPorEstado(estadoGeo, propiedades, catalog)` en `assets/js/bookingDomain.js` con pruebas TDD en `tests/booking-reservations.test.js`.

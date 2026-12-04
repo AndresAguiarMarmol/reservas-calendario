@@ -169,3 +169,43 @@ test('Spec 004 RF-1 a RF-6: filtros de Ciudad son <select> en cascada y bookingU
   assert.ok(uiSrc.includes('calcularCheckOutPorDefecto'), 'bookingUI.js debe usar calcularCheckOutPorDefecto (+7 días)');
   assert.ok(uiSrc.includes('populateCitySelect'), 'bookingUI.js debe actualizar los <select> de ciudades en cascada');
 });
+
+test('Spec 005 RF-1 a RF-9: index.html declara pestaña Reportes, filtros, KPIs, CSV/Print y custom.css incluye @media print', () => {
+  const html = fs.readFileSync(HTML_PATH, 'utf8');
+  const css = fs.readFileSync(CSS_PATH, 'utf8');
+
+  const reportIds = [
+    'tabBtnReports',
+    'panelReports',
+    'reportDateFrom',
+    'reportDateTo',
+    'reportFilterType',
+    'reportFilterState',
+    'reportFilterCity',
+    'reportsKpiGrid',
+    'reportSubTabs',
+    'reportContentBody',
+    'btnExportReportCsv',
+    'btnPrintReport'
+  ];
+
+  for (const id of reportIds) {
+    assert.ok(html.includes(`id="${id}"`), `Falta id="${id}" para Reportes en index.html`);
+  }
+
+  assert.match(html, /<select[^>]+id="reportFilterCity"/i, 'reportFilterCity debe ser <select> en cascada');
+
+  const idxStorage = html.indexOf('assets/js/bookingStorage.js');
+  const idxReports = html.indexOf('assets/js/reportsDomain.js');
+  const idxUI = html.indexOf('assets/js/bookingUI.js');
+  assert.ok(idxReports !== -1 && idxStorage < idxReports && idxReports < idxUI, 'reportsDomain.js debe cargarse entre bookingStorage.js y bookingUI.js');
+
+  assert.ok(css.includes('.report-table'), 'custom.css debe definir .report-table');
+  assert.ok(css.includes('.occ-bar'), 'custom.css debe definir .occ-bar');
+  assert.ok(css.includes('@media print'), 'custom.css debe incluir reglas @media print');
+
+  const uiSrc = fs.readFileSync(path.join(ROOT, 'assets', 'js', 'bookingUI.js'), 'utf8');
+  assert.ok(uiSrc.includes('ReportsDomain'), 'bookingUI.js debe integrar ReportsDomain');
+  assert.ok(uiSrc.includes('renderReports'), 'bookingUI.js debe implementar renderReports');
+  assert.ok(uiSrc.includes('generarCsvReporte'), 'bookingUI.js debe conectar exportación CSV');
+});

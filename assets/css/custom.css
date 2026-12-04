@@ -386,3 +386,128 @@ dialog.app-dialog-lg {
   width: min(95vw, 42rem);
 }
 
+/* ==========================================================================
+   SPEC 005 — Reportes de Gestión, Tablas Responsivas e Impresión (@media print)
+   ========================================================================== */
+
+.preset-chip {
+  padding: 0.3rem 0.7rem;
+  border-radius: 9999px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  border: 1px solid var(--border-color);
+  background-color: var(--bg-surface);
+  color: var(--text-secondary);
+  cursor: pointer;
+  transition: all 140ms ease;
+}
+
+.preset-chip:hover {
+  border-color: var(--accent-color);
+  color: var(--text-primary);
+}
+
+.preset-chip.active {
+  background-color: color-mix(in srgb, var(--accent-color) 14%, transparent);
+  border-color: var(--accent-color);
+  color: var(--accent-color);
+}
+
+.report-table-wrap {
+  width: 100%;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+}
+
+.report-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.8125rem;
+  min-width: 640px;
+}
+
+.report-table th {
+  text-align: left;
+  padding: 0.65rem 0.75rem;
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: var(--text-secondary);
+  background-color: var(--bg-elevated);
+  border-bottom: 1px solid var(--border-color);
+  white-space: nowrap;
+}
+
+.report-table td {
+  padding: 0.65rem 0.75rem;
+  border-bottom: 1px solid var(--border-color);
+  vertical-align: middle;
+}
+
+.report-table tbody tr:last-child td {
+  border-bottom: none;
+}
+
+.report-table tbody tr:hover {
+  background-color: color-mix(in srgb, var(--accent-color) 5%, transparent);
+}
+
+.occ-bar {
+  width: 72px;
+  height: 7px;
+  border-radius: 9999px;
+  background-color: var(--hm-0);
+  overflow: hidden;
+  display: inline-block;
+  vertical-align: middle;
+  margin-right: 0.35rem;
+}
+
+.occ-bar-fill {
+  height: 100%;
+  border-radius: 9999px;
+  background-color: #10B981;
+}
+
+@media print {
+  header.header-bar,
+  #workspaceTabs,
+  #expiredCommittedBanner,
+  #btnNewBookingGlobal,
+  #openLicensePanelBtn,
+  .no-print,
+  dialog,
+  .toast-container {
+    display: none !important;
+  }
+
+  body,
+  html.dark body {
+    background: #FFFFFF !important;
+    color: #0F172A !important;
+  }
+
+  .surface-card {
+    border: none !important;
+    box-shadow: none !important;
+    background: #FFFFFF !important;
+    padding: 0 !important;
+  }
+
+  .report-table-wrap {
+    overflow: visible !important;
+    border-color: #CBD5E1 !important;
+  }
+
+  .report-table {
+    min-width: 0 !important;
+    font-size: 11px !important;
+  }
+
+  .app-footer {
+    border-top: 1px solid #CBD5E1 !important;
+    margin-top: 1rem !important;
+  }
+}
+
