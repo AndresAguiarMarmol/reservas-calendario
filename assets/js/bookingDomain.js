@@ -108,6 +108,63 @@
     return Math.round((isoAUtcMs(checkOut) - isoAUtcMs(checkIn)) / DAY_MS);
   }
 
+  /**
+   * Calcula la fecha de check-out sugerida sumando N días (por defecto 7) a un check-in válido (Spec 004).
+   * @param {string} checkInISO
+   * @param {number} [dias=7]
+   * @returns {string}
+   */
+  function calcularCheckOutPorDefecto(checkInISO, dias = 7) {
+    if (!esFechaISOValida(checkInISO)) return '';
+    const offset = Number.isFinite(Number(dias)) && Number(dias) >= 1 ? Math.trunc(Number(dias)) : 7;
+    return sumarDiasISO(checkInISO, offset);
+  }
+
+  /**
+   * Retorna el listado deduplicado y ordenado de ciudades correspondientes a un Estado (o a todos),
+   * combinando el catálogo oficial de Venezuela con ciudades personalizadas registradas en propiedades.
+   * @param {string} estadoGeo
+   * @param {Array<object>} [propiedades]
+   * @param {object|null} [catalog]
+   * @returns {string[]}
+   */
+  function obtenerOpcionesCiudadesPorEstado(estadoGeo, propiedades = [], catalog = null) {
+    const isAll = !estadoGeo || estadoGeo === 'todos';
+    const normTarget = isAll ? '' : normalizarTexto(estadoGeo);
+    const mapByNorm = new Map();
+
+    const addCity = (cityName) => {
+      if (typeof cityName !== 'string') return;
+      const clean = cityName.trim();
+      if (!clean) return;
+      const norm = normalizarTexto(clean);
+      if (!mapByNorm.has(norm)) mapByNorm.set(norm, clean);
+    };
+
+    if (catalog) {
+      if (isAll && typeof catalog.obtenerTodasLasCiudades === 'function') {
+        for (const item of catalog.obtenerTodasLasCiudades()) {
+          addCity(item && item.ciudad);
+        }
+      } else if (!isAll && typeof catalog.obtenerCiudadesPorEstado === 'function') {
+        for (const c of catalog.obtenerCiudadesPorEstado(estadoGeo)) {
+          addCity(c);
+        }
+      }
+    }
+
+    if (Array.isArray(propiedades)) {
+      for (const p of propiedades) {
+        if (!p || !p.ciudad) continue;
+        if (isAll || normalizarTexto(obtenerEstadoGeoPropiedad(p)) === normTarget) {
+          addCity(p.ciudad);
+        }
+      }
+    }
+
+    return Array.from(mapByNorm.values()).sort((a, b) => a.localeCompare(b, 'es-VE', { sensitivity: 'base' }));
+  }
+
   // =========================================================================
   // GESTIÓN DEL POOL DE PROPIEDADES (RF-1 a RF-5)
   // =========================================================================
@@ -992,6 +1049,8 @@
     esFechaISOValida,
     sumarDiasISO,
     calcularNoches,
+    calcularCheckOutPorDefecto,
+    obtenerOpcionesCiudadesPorEstado,
     validarPropiedad,
     crearPropiedad,
     actualizarPropiedad,

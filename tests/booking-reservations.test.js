@@ -217,3 +217,28 @@ test('RF-13, RF-14, RF-15 y RF-21: consultarDisponibilidad filtra propiedades ac
   assert.equal(overdue[0].reservacion.clienteNombre, 'Cliente Pendiente');
   assert.equal(overdue[0].propiedad.id, p1.id);
 });
+
+test('Spec 004 RF-1, RF-2, RF-4 y RF-5: calcularCheckOutPorDefecto suma 7 días (cruce año/bisiesto) y obtenerOpcionesCiudadesPorEstado filtra ciudades por Estado', () => {
+  const VenezuelaLocations = require('../assets/js/venezuelaLocations.js');
+
+  assert.equal(BookingDomain.calcularCheckOutPorDefecto('2026-12-03'), '2026-12-10');
+  assert.equal(BookingDomain.calcularCheckOutPorDefecto('2026-12-28'), '2027-01-04');
+  assert.equal(BookingDomain.calcularCheckOutPorDefecto('2028-02-24'), '2028-03-02');
+  assert.equal(BookingDomain.calcularCheckOutPorDefecto(''), '');
+  assert.equal(BookingDomain.calcularCheckOutPorDefecto('invalida'), '');
+
+  const customProps = [
+    { id: 'p_custom', nombre: 'Posada La Azulita', tipo: 'casa', estado: 'Mérida', ciudad: 'La Azulita', activa: true }
+  ];
+
+  const meridaCities = BookingDomain.obtenerOpcionesCiudadesPorEstado('Mérida', customProps, VenezuelaLocations);
+  assert.ok(meridaCities.includes('Mérida'));
+  assert.ok(meridaCities.includes('El Vigía'));
+  assert.ok(meridaCities.includes('La Azulita'), 'Debe incluir ciudades personalizadas registradas en ese Estado');
+  assert.equal(meridaCities.includes('Porlamar'), false, 'No debe mezclar ciudades de otro Estado');
+
+  const allCities = BookingDomain.obtenerOpcionesCiudadesPorEstado('todos', customProps, VenezuelaLocations);
+  assert.ok(allCities.includes('Caracas'));
+  assert.ok(allCities.includes('Porlamar'));
+  assert.ok(allCities.includes('La Azulita'));
+});

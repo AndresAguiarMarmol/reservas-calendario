@@ -38,7 +38,8 @@ Registro de todo lo que debe preservarse entre sesiones de trabajo: estructura d
   - `assets/js/security.js` conserva intacto el motor **SHA-256 UTF-8 en JavaScript puro** (esencial para validar licencias offline en `file://`) y todas las políticas activas **Anti-Tamper**.
 - **Área Geográfica y Configuración Integral para Venezuela (Spec 003):**
   - Catálogo oficial offline en `assets/js/venezuelaLocations.js` con las **25 entidades federales** (23 Estados + Distrito Capital + Dependencias Federales) y sus principales ciudades.
-  - Selectores en cascada **Estado → Ciudad** (con `<datalist>` editable para localidades específicas) en formulario de propiedades, mapa de calor consolidado, disponibilidad y pool de propiedades.
+  - Selectores en cascada **Estado → Ciudad**: `<select>` dinámicos en *Consultar Disponibilidad*, *Mapa de Calor* y *Pool de Propiedades* (actualizan automáticamente la lista de ciudades del Estado seleccionado, limpiando selecciones incompatibles e integrando ciudades personalizadas registradas) y `<datalist>` editable en el formulario de propiedades.
+  - En *Consultar Disponibilidad en Venezuela*, al inicializar o cambiar `check-in`, el campo `check-out` se calcula automáticamente **7 días después** (`BookingDomain.calcularCheckOutPorDefecto`, editable libremente por el operador).
   - Moneda operativa en **Dólares Estadounidenses (USD)** (`$X USD`, locale `es-VE`), referencias de teléfono de clientes con prefijo `+58`, y migración retroactiva transparente de `region` → `estado` en almacenamiento y respaldos.
   - Se conservan intactas la firma de autoría en footer (`Santiago de Chile Contacto +56933395447`) y el WhatsApp emisor de licencias (`+56933395447`).
 - **Políticas Activas Anti-Tamper (Spec 001 — clonado de Landing Page NovaPrint):**
@@ -51,7 +52,7 @@ Registro de todo lo que debe preservarse entre sesiones de trabajo: estructura d
   - Validación 100% offline de tokens Base64 firmados con sal `Halterofilia-SuperSecret-Salt-2026` (delimitadores `|` y `:`), usando el motor SHA-256 JS puro para garantizar funcionamiento real incluso bajo protocolo `file://`.
   - Bloqueo estricto mediante `<dialog id="licenseModal">` (`closedby="none"` + intercepción de `cancel`/`Esc`) cuando expira el trial o la licencia temporal.
 - **Compilación de Versión Fija y Créditos en Footer:**
-  - Formato oficial: `"Análisis/Diseño de Andres Aguiar V", YYYY MM NNN, "Santiago de Chile Contacto +56933395447 - Whatsapp +56933395447"` gestionado por `scripts/compile.js` y `version.json` (versión actual: `2026 12 003`).
+  - Formato oficial: `"Análisis/Diseño de Andres Aguiar V", YYYY MM NNN, "Santiago de Chile Contacto +56933395447 - Whatsapp +56933395447"` gestionado por `scripts/compile.js` y `version.json` (versión actual: `2026 12 004`).
 - **Modelo BNB por Noches y Bloqueo Estricto de Solapamientos (Spec 002):**
   - Las reservaciones operan en intervalos semiabiertos `[check-in, check-out)` con estancia mínima de 1 noche: el día de check-out queda disponible para un nuevo check-in el mismo día (`checkInA < checkOutB && checkInB < checkOutA`).
   - Se prohíbe cualquier solapamiento contra reservas en estado **Ocupado** (confirmado/pagado) o **Comprometido** (pendiente de confirmación).
@@ -71,6 +72,11 @@ Registro de todo lo que debe preservarse entre sesiones de trabajo: estructura d
 ---
 
 ## 3. Historial de cambios
+
+### 2026-12-03 — Implementación de Spec 004: Check-out Automático (+7 Días) en Disponibilidad y Cascada Estado → Ciudad (Compilación 2026 12 004)
+- **Lógica pura (T1):** Se añadieron `calcularCheckOutPorDefecto(checkInISO, dias = 7)` y `obtenerOpcionesCiudadesPorEstado(estadoGeo, propiedades, catalog)` en `assets/js/bookingDomain.js` con pruebas TDD en `tests/booking-reservations.test.js`.
+- **Interfaz en cascada (T2):** Se convirtieron los filtros de Ciudad (`#availLocation`, `#heatmapFilterLocation`, `#propFilterLocation`) a `<select>` en cascada actualizados automáticamente al cambiar el Estado, se agregó auto-cálculo `+7 días` (editable) al cambiar `#availCheckIn` y limpieza automática de ciudad incompatible al cambiar `#propEstadoInput`.
+- **Respaldo demo y despliegue (T3):** Se incorporó el archivo de prueba `data/respaldo-demo-venezuela-dic-2026.json` (20 apartamentos en Venezuela + 100 reservaciones de diciembre 2026), se compiló la versión `2026 12 004`, pasaron `40/40` pruebas en verde (`npm test`) y se publicó en GitHub (`origin/main`).
 
 ### 2026-12-03 — Implementación completa de Spec 003: Eliminación de Contraseña Inicial y Localización Integral a Venezuela (Compilación 2026 12 003)
 - **Catálogo oficial de Venezuela (T1):** Se creó `assets/js/venezuelaLocations.js` con las 25 entidades federales (23 Estados + Distrito Capital + Dependencias Federales) y sus ciudades principales (`tests/venezuela-locations.test.js`).

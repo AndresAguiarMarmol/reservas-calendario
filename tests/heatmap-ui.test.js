@@ -158,3 +158,14 @@ test('Spec 002 + Spec 003: BookingUI formatea USD, genera tooltips accesibles y 
   const appSrc = fs.readFileSync(path.join(ROOT, 'assets', 'js', 'app.js'), 'utf8');
   assert.ok(appSrc.includes('BookingUI'), 'app.js debe integrar BookingUI dentro de vista === app');
 });
+
+test('Spec 004 RF-1 a RF-6: filtros de Ciudad son <select> en cascada y bookingUI recalcula check-out +7 días al cambiar check-in', () => {
+  const html = fs.readFileSync(HTML_PATH, 'utf8');
+  assert.match(html, /<select[^>]+id="availLocation"/i, 'availLocation debe ser <select> en cascada');
+  assert.match(html, /<select[^>]+id="heatmapFilterLocation"/i, 'heatmapFilterLocation debe ser <select> en cascada');
+  assert.match(html, /<select[^>]+id="propFilterLocation"/i, 'propFilterLocation debe ser <select> en cascada');
+
+  const uiSrc = fs.readFileSync(path.join(ROOT, 'assets', 'js', 'bookingUI.js'), 'utf8');
+  assert.ok(uiSrc.includes('calcularCheckOutPorDefecto'), 'bookingUI.js debe usar calcularCheckOutPorDefecto (+7 días)');
+  assert.ok(uiSrc.includes('populateCitySelect'), 'bookingUI.js debe actualizar los <select> de ciudades en cascada');
+});

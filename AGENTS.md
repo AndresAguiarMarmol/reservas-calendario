@@ -43,7 +43,7 @@ Aplicación web de **Reservas y Calendario** (`Reservas-Calendario`, Análisis/D
    - Abrir `index.html`: debe ingresar directamente a `#appShell` sin pedir contraseña y mostrar el badge `Trial: 7d restantes` (visible también en vista móvil 375 px).
    - Clic en el badge de licencia: abre el diálogo nativo con `Device ID`, código `REQ`, botón copiar, enlace WhatsApp (`+56933395447`) y campo para activar token Base64.
    - Probar clic derecho fuera de inputs y `F12`: bloqueados con notificación toast.
-   - Registrar propiedades seleccionando un **Estado de Venezuela** (25 entidades) y su **Ciudad** sugerida (o personalizada) con tarifas en **USD**, alternar entre **Consolidado Pool** y **Por Propiedad**, filtrar por Estado y Ciudad, probar solapamiento/rotación BNB, confirmar pagos, probar **WhatsApp Cliente (`+58`)**, buscar disponibilidad y exportar/restaurar un respaldo JSON.
+   - Registrar propiedades seleccionando un **Estado de Venezuela** (25 entidades) y su **Ciudad** sugerida (o personalizada) con tarifas en **USD**, alternar entre **Consolidado Pool** y **Por Propiedad**, filtrar en cascada **Estado → Ciudad** (verificando actualización automática del `<select>` de ciudades), probar solapamiento/rotación BNB, confirmar pagos, probar **WhatsApp Cliente (`+58`)**, verificar en **Disponibilidad** que cambiar `check-in` auto-calcule `check-out` +7 días (editable) y exportar/restaurar un respaldo JSON (ej. `data/respaldo-demo-venezuela-dic-2026.json`).
 
 ---
 

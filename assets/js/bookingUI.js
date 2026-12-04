@@ -93,16 +93,48 @@
   }
 
   function populateCityDatalist(datalistEl, selectedState) {
+    const Domain = getDomain();
     const Ve = getVenezuela();
-    if (!datalistEl || !Ve) return;
-    let cities = [];
-    if (selectedState && selectedState !== 'todos') {
-      cities = Ve.obtenerCiudadesPorEstado(selectedState);
-    } else {
-      cities = Ve.obtenerTodasLasCiudades().map(item => item.ciudad);
+    if (!datalistEl) return;
+    const cities = Domain.obtenerOpcionesCiudadesPorEstado(selectedState || 'todos', properties, Ve);
+    datalistEl.innerHTML = cities.map(c => `<option value="${escapeHtml(c)}"></option>`).join('');
+  }
+
+  function populateCitySelect(selectEl, selectedState, allLabel = 'Todas las ciudades') {
+    const Domain = getDomain();
+    const Ve = getVenezuela();
+    if (!selectEl) return;
+    const previousValue = selectEl.value;
+    const cities = Domain.obtenerOpcionesCiudadesPorEstado(selectedState || 'todos', properties, Ve);
+    const label = selectedState && selectedState !== 'todos'
+      ? `Todas (${selectedState})`
+      : allLabel;
+
+    const options = [`<option value="">${escapeHtml(label)}</option>`];
+    for (const c of cities) {
+      options.push(`<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`);
     }
-    const unique = Array.from(new Set(cities));
-    datalistEl.innerHTML = unique.map(c => `<option value="${escapeHtml(c)}"></option>`).join('');
+    selectEl.innerHTML = options.join('');
+
+    if (previousValue && cities.some(c => Domain.normalizarTexto(c) === Domain.normalizarTexto(previousValue))) {
+      const match = cities.find(c => Domain.normalizarTexto(c) === Domain.normalizarTexto(previousValue));
+      selectEl.value = match;
+    } else {
+      selectEl.value = '';
+    }
+  }
+
+  function syncFilterCitySelects() {
+    const hmStateSel = document.getElementById('heatmapFilterState');
+    const hmCitySel = document.getElementById('heatmapFilterLocation');
+    const availStateSel = document.getElementById('availState');
+    const availCitySel = document.getElementById('availLocation');
+    const propFilterStateSel = document.getElementById('propFilterState');
+    const propFilterCitySel = document.getElementById('propFilterLocation');
+
+    populateCitySelect(hmCitySel, hmStateSel ? hmStateSel.value : 'todos');
+    populateCitySelect(availCitySel, availStateSel ? availStateSel.value : 'todos');
+    populateCitySelect(propFilterCitySel, propFilterStateSel ? propFilterStateSel.value : 'todos');
   }
 
   function obtenerHoyISO() {
@@ -471,6 +503,7 @@
   }
 
   function renderAll() {
+    syncFilterCitySelects();
     renderExpiredCommittedBanner();
     renderHeatmap();
     renderPropertiesList();
@@ -859,10 +892,13 @@
     const btnNewBooking = document.getElementById('btnNewBookingGlobal');
     if (btnNewBooking) btnNewBooking.addEventListener('click', () => openBookingModal({}));
 
-    // Poblar selectores de Estados y Ciudades de Venezuela (Spec 003)
+    // Poblar selectores de Estados y Ciudades en cascada de Venezuela (Spec 003 + Spec 004)
     const hmStateSel = document.getElementById('heatmapFilterState');
+    const hmCitySel = document.getElementById('heatmapFilterLocation');
     const availStateSel = document.getElementById('availState');
+    const availCitySel = document.getElementById('availLocation');
     const propFilterStateSel = document.getElementById('propFilterState');
+    const propFilterCitySel = document.getElementById('propFilterLocation');
     const propEstadoFormSel = document.getElementById('propEstadoInput');
 
     populateVenezuelaStateSelect(hmStateSel, true, 'Todos los Estados');
@@ -870,31 +906,36 @@
     populateVenezuelaStateSelect(propFilterStateSel, true, 'Todos los Estados');
     populateVenezuelaStateSelect(propEstadoFormSel, false);
 
-    populateCityDatalist(document.getElementById('heatmapCityDatalist'), 'todos');
-    populateCityDatalist(document.getElementById('availCityDatalist'), 'todos');
-    populateCityDatalist(document.getElementById('propFilterCityDatalist'), 'todos');
+    syncFilterCitySelects();
     populateCityDatalist(document.getElementById('propCiudadDatalist'), '');
 
     if (hmStateSel) {
       hmStateSel.addEventListener('change', () => {
-        populateCityDatalist(document.getElementById('heatmapCityDatalist'), hmStateSel.value);
+        populateCitySelect(hmCitySel, hmStateSel.value);
         renderHeatmap();
       });
     }
     if (availStateSel) {
       availStateSel.addEventListener('change', () => {
-        populateCityDatalist(document.getElementById('availCityDatalist'), availStateSel.value);
+        populateCitySelect(availCitySel, availStateSel.value);
       });
     }
     if (propFilterStateSel) {
       propFilterStateSel.addEventListener('change', () => {
-        populateCityDatalist(document.getElementById('propFilterCityDatalist'), propFilterStateSel.value);
+        populateCitySelect(propFilterCitySel, propFilterStateSel.value);
         renderPropertiesList();
       });
     }
     if (propEstadoFormSel) {
       propEstadoFormSel.addEventListener('change', () => {
-        populateCityDatalist(document.getElementById('propCiudadDatalist'), propEstadoFormSel.value);
+        const newState = propEstadoFormSel.value;
+        populateCityDatalist(document.getElementById('propCiudadDatalist'), newState);
+        const cityInput = document.getElementById('propCiudadInput');
+        if (cityInput && cityInput.value.trim() && newState) {
+          const validCities = Domain.obtenerOpcionesCiudadesPorEstado(newState, properties, getVenezuela());
+          const belongs = validCities.some(c => Domain.normalizarTexto(c) === Domain.normalizarTexto(cityInput.value));
+          if (!belongs) cityInput.value = '';
+        }
       });
     }
 
@@ -914,7 +955,7 @@
     if (nextYr) nextYr.addEventListener('click', () => { heatmapYear += 1; renderHeatmap(); });
     if (propSel) propSel.addEventListener('change', () => { selectedPropertyId = propSel.value; renderHeatmap(); });
     if (filterType) filterType.addEventListener('change', renderHeatmap);
-    if (filterLoc) filterLoc.addEventListener('input', renderHeatmap);
+    if (filterLoc) filterLoc.addEventListener('change', renderHeatmap);
 
     if (gridEl) {
       gridEl.addEventListener('click', (e) => {
@@ -932,11 +973,26 @@
       });
     }
 
-    // Disponibilidad (fechas por defecto: hoy -> mañana)
+    // Disponibilidad (Spec 004: check-out automático +7 días al seleccionar check-in, editable)
     const availIn = document.getElementById('availCheckIn');
     const availOut = document.getElementById('availCheckOut');
-    if (availIn && !availIn.value) availIn.value = obtenerHoyISO();
-    if (availOut && !availOut.value) availOut.value = Domain.sumarDiasISO(obtenerHoyISO(), 1);
+    const hoyInit = obtenerHoyISO();
+    if (availIn && !availIn.value) availIn.value = hoyInit;
+    if (availOut && !availOut.value) {
+      availOut.value = Domain.calcularCheckOutPorDefecto(availIn ? availIn.value : hoyInit, 7);
+    }
+    if (availIn && availOut && Domain.esFechaISOValida(availIn.value)) {
+      availOut.min = Domain.sumarDiasISO(availIn.value, 1);
+    }
+    if (availIn && availOut) {
+      const handleAvailCheckInChange = () => {
+        const val = availIn.value;
+        if (!Domain.esFechaISOValida(val)) return;
+        availOut.value = Domain.calcularCheckOutPorDefecto(val, 7);
+        availOut.min = Domain.sumarDiasISO(val, 1);
+      };
+      availIn.addEventListener('change', handleAvailCheckInChange);
+    }
 
     const availForm = document.getElementById('availabilityForm');
     if (availForm) {
