@@ -30,9 +30,9 @@
 
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@600;700;800&family=Work+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
 
-  <!-- Tailwind CSS via CDN con soporte Dark Mode por clase -->
+  <!-- Tailwind CSS via CDN con soporte Dark Mode y paleta oficial Tu Hogar Temporal -->
   <script src="https://cdn.tailwindcss.com"></script>
   <script>
     if (typeof tailwind !== 'undefined') {
@@ -40,7 +40,22 @@
         darkMode: 'class',
         theme: {
           extend: {
-            fontFamily: { sans: ['Inter', 'system-ui', 'sans-serif'] }
+            fontFamily: {
+              sans: ['Work Sans', 'system-ui', 'sans-serif'],
+              display: ['Outfit', 'Work Sans', 'system-ui', 'sans-serif']
+            },
+            colors: {
+              brand: {
+                navy: '#1F3464',
+                navyDeep: '#053166',
+                orange: '#FA7F29',
+                sky: '#39B6FF',
+                skyDeep: '#0095F3',
+                ice: '#C8E1ED',
+                charcoal: '#393E46',
+                whatsapp: '#01A884'
+              }
+            }
           }
         }
       };
@@ -56,13 +71,23 @@
        ========================================================================= -->
   <div id="appShell" class="hidden min-h-screen flex-col flex-1">
     <header class="header-bar sticky top-0 z-30">
+      <div class="brand-topbar">
+        <div class="max-w-6xl mx-auto px-3 sm:px-6 py-1.5 flex items-center justify-between gap-2">
+          <p class="inline-flex items-center gap-2 font-semibold uppercase truncate">
+            <span class="brand-topbar-dot" aria-hidden="true"></span>
+            <span class="truncate">Alquiler Temporal · Venezuela (USD)</span>
+          </p>
+          <span class="hidden sm:inline font-semibold text-[#C8E1ED] flex-shrink-0">Gestión de Ocupación y Reportes</span>
+        </div>
+      </div>
+
       <div class="max-w-6xl mx-auto px-3 sm:px-6 h-16 flex items-center justify-between gap-2">
         <div class="flex items-center gap-2.5 min-w-0">
-          <span class="w-9 h-9 rounded-xl bg-blue-600 text-white flex items-center justify-center font-bold text-sm shadow-sm flex-shrink-0" aria-hidden="true">
+          <span class="brand-emblem" aria-hidden="true">
             RC
           </span>
           <div class="min-w-0">
-            <p class="font-bold text-sm sm:text-base leading-tight truncate">Reservas-Calendario</p>
+            <p class="font-display font-extrabold text-sm sm:text-base leading-tight truncate" style="color: var(--text-primary);">Reservas-Calendario</p>
             <p class="text-[11px] truncate" style="color: var(--text-secondary);">Propiedades y Ocupación · Venezuela (USD)</p>
           </div>
         </div>
@@ -142,7 +167,7 @@
            PESTAÑA 1: MAPA DE CALOR ANUAL TIPO GITHUB
            =================================================================== -->
       <section id="panelHeatmap" role="tabpanel" aria-labelledby="tabBtnHeatmap" class="surface-card p-4 sm:p-6 space-y-5">
-        <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4 border-b pb-4" style="border-color: var(--border-color);">
+        <div class="panel-header-accent flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
           <div>
             <h1 class="text-lg sm:text-xl font-extrabold tracking-tight">Mapa de Calor de Ocupación Anual — Venezuela</h1>
             <p class="text-xs sm:text-sm mt-0.5" style="color: var(--text-secondary);">
@@ -151,16 +176,16 @@
           </div>
 
           <div class="flex flex-wrap items-center gap-2">
-            <div class="inline-flex rounded-lg border p-0.5" style="border-color: var(--border-color); background-color: var(--bg-elevated);">
-              <button type="button" id="heatmapModeConsolidatedBtn" class="px-3 py-1.5 rounded-md text-xs font-semibold cursor-pointer">
+            <div class="inline-flex rounded-xl border p-0.5" style="border-color: var(--border-color); background-color: var(--bg-surface);">
+              <button type="button" id="heatmapModeConsolidatedBtn" class="mode-toggle-btn active">
                 Consolidado Pool
               </button>
-              <button type="button" id="heatmapModeIndividualBtn" class="px-3 py-1.5 rounded-md text-xs font-semibold cursor-pointer">
+              <button type="button" id="heatmapModeIndividualBtn" class="mode-toggle-btn">
                 Por Propiedad
               </button>
             </div>
 
-            <div class="inline-flex items-center gap-1 rounded-lg border px-1.5 py-1" style="border-color: var(--border-color);">
+            <div class="inline-flex items-center gap-1 rounded-xl border px-1.5 py-1" style="border-color: var(--border-color); background-color: var(--bg-surface);">
               <button type="button" id="heatmapPrevYearBtn" aria-label="Año anterior" class="px-2 py-0.5 text-xs font-bold rounded hover:opacity-80 cursor-pointer">◀</button>
               <span id="heatmapYearLabel" class="px-2 text-sm font-extrabold tabular-nums">2026</span>
               <button type="button" id="heatmapNextYearBtn" aria-label="Año siguiente" class="px-2 py-0.5 text-xs font-bold rounded hover:opacity-80 cursor-pointer">▶</button>
@@ -256,7 +281,7 @@
            PESTAÑA 2: CONSULTA DE DISPONIBILIDAD PARA NUEVOS CLIENTES
            =================================================================== -->
       <section id="panelAvailability" role="tabpanel" aria-labelledby="tabBtnAvailability" class="hidden surface-card p-4 sm:p-6 space-y-5">
-        <div class="border-b pb-4" style="border-color: var(--border-color);">
+        <div class="panel-header-accent">
           <h2 class="text-lg sm:text-xl font-extrabold tracking-tight">Consultar Disponibilidad en Venezuela</h2>
           <p class="text-xs sm:text-sm mt-0.5" style="color: var(--text-secondary);">
             Muestra exclusivamente propiedades activas 100% libres en todas las noches del rango (modelo BNB: el día de check-out queda libre para un nuevo check-in). Tarifas en USD.
@@ -313,7 +338,7 @@
            PESTAÑA 3: POOL DE PROPIEDADES EN VENEZUELA
            =================================================================== -->
       <section id="panelProperties" role="tabpanel" aria-labelledby="tabBtnProperties" class="hidden surface-card p-4 sm:p-6 space-y-5">
-        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 border-b pb-4" style="border-color: var(--border-color);">
+        <div class="panel-header-accent flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
           <div>
             <h2 class="text-lg sm:text-xl font-extrabold tracking-tight">Pool de Propiedades — Venezuela</h2>
             <p class="text-xs sm:text-sm mt-0.5" style="color: var(--text-secondary);">
@@ -368,7 +393,7 @@
            PESTAÑA 4: REPORTES BÁSICOS DE GESTIÓN (Spec 005)
            =================================================================== -->
       <section id="panelReports" role="tabpanel" aria-labelledby="tabBtnReports" class="hidden surface-card p-4 sm:p-6 space-y-5">
-        <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3 border-b pb-4" style="border-color: var(--border-color);">
+        <div class="panel-header-accent flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
           <div>
             <h2 class="text-lg sm:text-xl font-extrabold tracking-tight">Reportes de Gestión — Venezuela (USD)</h2>
             <p id="reportsPeriodCaption" class="text-xs sm:text-sm mt-0.5" style="color: var(--text-secondary);">
@@ -376,7 +401,7 @@
             </p>
           </div>
           <div class="flex flex-wrap items-center gap-2 no-print">
-            <button type="button" id="btnExportReportCsv" class="px-3.5 py-2 rounded-lg border text-xs sm:text-sm font-semibold cursor-pointer hover:opacity-85" style="border-color: var(--border-color);">
+            <button type="button" id="btnExportReportCsv" class="px-3.5 py-2 rounded-xl border text-xs sm:text-sm font-semibold cursor-pointer hover:opacity-85" style="border-color: var(--border-color); background-color: var(--bg-surface);">
               📤 Exportar CSV (Excel)
             </button>
             <button type="button" id="btnPrintReport" class="btn-primary px-3.5 py-2 text-xs sm:text-sm cursor-pointer">
@@ -448,7 +473,7 @@
            PESTAÑA 5: RESPALDO PORTÁTIL MANUAL
            =================================================================== -->
       <section id="panelBackup" role="tabpanel" aria-labelledby="tabBtnBackup" class="hidden surface-card p-4 sm:p-6 space-y-5">
-        <div class="border-b pb-4" style="border-color: var(--border-color);">
+        <div class="panel-header-accent">
           <h2 class="text-lg sm:text-xl font-extrabold tracking-tight">Respaldo y Restauración Manual de Datos</h2>
           <p class="text-xs sm:text-sm mt-0.5" style="color: var(--text-secondary);">
             Descarga una copia portátil de todas tus propiedades y reservaciones o restaura un respaldo previo con validación de integridad.
@@ -477,7 +502,7 @@
               <input type="file" id="backupFileInput" accept=".json,application/json" class="form-input text-xs">
             </div>
             <div id="backupRestorePreview" class="hidden rounded-lg border p-3 text-xs space-y-2" style="border-color: var(--border-color); background-color: var(--bg-surface);"></div>
-            <button type="button" id="btnConfirmRestore" class="hidden w-full py-2.5 px-4 rounded-lg bg-amber-600 hover:bg-amber-700 text-white text-sm font-semibold cursor-pointer">
+            <button type="button" id="btnConfirmRestore" class="hidden btn-primary w-full py-2.5 px-4 text-sm cursor-pointer">
               Confirmar y Restaurar Respaldo
             </button>
           </article>
@@ -487,7 +512,7 @@
 
     <footer class="app-footer py-4 px-4 mt-auto">
       <div class="max-w-6xl mx-auto">
-        <div class="footer-credits" id="footerCredits">"Análisis/Diseño de Andres Aguiar V", 2026 12 005, "Santiago de Chile Contacto <a href="tel:+56933395447" class="dev-link">+56933395447</a> - Whatsapp <a href="https://wa.me/56933395447" target="_blank" rel="noopener noreferrer" class="dev-link">+56933395447</a>"</div>
+        <div class="footer-credits" id="footerCredits">"Análisis/Diseño de Andres Aguiar V", 2026 12 006, "Santiago de Chile Contacto <a href="tel:+56933395447" class="dev-link">+56933395447</a> - Whatsapp <a href="https://wa.me/56933395447" target="_blank" rel="noopener noreferrer" class="dev-link">+56933395447</a>"</div>
       </div>
     </footer>
   </div>
@@ -526,7 +551,7 @@
         <div class="rounded-xl border p-3.5 space-y-2.5" style="border-color: var(--border-color);">
           <div class="flex items-center justify-between gap-2 text-xs">
             <span class="font-semibold" style="color: var(--text-secondary);">ID de Dispositivo:</span>
-            <code id="licenseDeviceIdDisplay" class="font-mono font-semibold text-blue-600 dark:text-blue-400 break-all">dev_...</code>
+            <code id="licenseDeviceIdDisplay" class="font-mono font-bold brand-code-accent break-all">dev_...</code>
           </div>
 
           <div>
@@ -570,7 +595,7 @@
             href="https://wa.me/56933395447"
             target="_blank"
             rel="noopener noreferrer"
-            class="w-full inline-flex items-center justify-center gap-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-semibold py-2.5 px-4 transition-colors"
+            class="btn-whatsapp w-full inline-flex items-center justify-center gap-2 text-xs sm:text-sm py-2.5 px-4"
           >
             📲 Solicitar Licencia por WhatsApp (+56933395447)
           </a>

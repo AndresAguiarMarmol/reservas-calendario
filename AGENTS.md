@@ -22,7 +22,7 @@ Aplicación web de **Reservas y Calendario** (`Reservas-Calendario`, Análisis/D
 
 ## Stack y restricciones técnicas
 - **HTML5 semántico:** `index.html` accesible con `<header>`, `<main>`, `<footer>` y `<dialog>` nativo para licenciamiento.
-- **Tailwind CSS (CDN) + CSS personalizado (`assets/css/custom.css`):** Variables `:root`, tema Claro/Oscuro sincronizado con `<meta name="color-scheme">` y clase `.dark`, diseño Mobile-First desde 375 px.
+- **Tailwind CSS (CDN) + CSS personalizado (`assets/css/custom.css`):** Sistema de diseño y paleta 100% compatible con `tuhogartemporal.com` (`#1F3464`, `#053166`, `#FA7F29`, `#39B6FF`, `#0095F3`, `#C8E1ED`, `#393E46`, `#01A884`), tipografía `Outfit` + `Work Sans` (con fallback offline), tema Claro/Oscuro WCAG AA sincronizado con `<meta name="color-scheme">` y `.dark`, `accent-color`, `@media (forced-colors: active)`, `@media print` y diseño Mobile-First desde 375 px.
 - **JavaScript Vanilla ES6+ modular (UMD sin bundlers):**
   - `assets/js/security.js` (`SecurityManager`): SHA-256 UTF-8 puro (motor criptográfico para licencias en `file://`) y políticas activas anti-tamper (sin pantalla de contraseña inicial).
   - `assets/js/license.js` (`LicenseManager`): `Device ID` persistente, prueba gratuita de 7 días, solicitud `REQ|<deviceId>|<correo>`, enlace WhatsApp `+56933395447` y validación offline de tokens Base64 firmados con SHA-256.
@@ -44,7 +44,7 @@ Aplicación web de **Reservas y Calendario** (`Reservas-Calendario`, Análisis/D
    - Abrir `index.html`: debe ingresar directamente a `#appShell` sin pedir contraseña y mostrar el badge `Trial: 7d restantes` (visible también en vista móvil 375 px).
    - Clic en el badge de licencia: abre el diálogo nativo con `Device ID`, código `REQ`, botón copiar, enlace WhatsApp (`+56933395447`) y campo para activar token Base64.
    - Probar clic derecho fuera de inputs y `F12`: bloqueados con notificación toast.
-   - Registrar propiedades seleccionando un **Estado de Venezuela** (25 entidades) y su **Ciudad** sugerida (o personalizada) con tarifas en **USD**, alternar entre **Consolidado Pool** y **Por Propiedad**, filtrar en cascada **Estado → Ciudad** (verificando actualización automática del `<select>` de ciudades), probar solapamiento/rotación BNB, confirmar pagos, probar **WhatsApp Cliente (`+58`)**, verificar en **Disponibilidad** que cambiar `check-in` auto-calcule `check-out` +7 días (editable), explorar la pestaña **📊 Reportes** (KPIs, Por Propiedad, Por Estado, Cuentas por Cobrar, Agenda Check-in/Out, Exportar CSV e Imprimir/PDF) y exportar/restaurar un respaldo JSON (ej. `data/respaldo-demo-venezuela-dic-2026.json`).
+   - Registrar propiedades seleccionando un **Estado de Venezuela** (25 entidades) y su **Ciudad** sugerida (o personalizada) con tarifas en **USD**, alternar entre **Consolidado Pool** y **Por Propiedad**, filtrar en cascada **Estado → Ciudad** (verificando actualización automática del `<select>` de ciudades), probar solapamiento/rotación BNB, confirmar pagos, probar **WhatsApp Cliente (`+58`)**, verificar en **Disponibilidad** que cambiar `check-in` auto-calcule `check-out` +7 días (editable), explorar la pestaña **📊 Reportes** (KPIs, Por Propiedad, Por Estado, Cuentas por Cobrar, Agenda Check-in/Out, Exportar CSV e Imprimir/PDF), alternar el tema Claro/Oscuro verificando la identidad visual compatible con `tuhogartemporal.com` y exportar/restaurar un respaldo JSON (ej. `data/respaldo-demo-venezuela-dic-2026.json`).
 
 ---
 

@@ -415,8 +415,8 @@
         diasRestantes,
         label: `Trial: ${diasRestantes}d restantes`,
         badgeClass: diasRestantes <= 2
-          ? 'bg-amber-100 text-amber-800 dark:bg-amber-950/80 dark:text-amber-300'
-          : 'bg-indigo-100 text-indigo-800 dark:bg-indigo-950/80 dark:text-indigo-300'
+          ? 'bg-amber-100 text-amber-900 dark:bg-amber-950/80 dark:text-amber-300'
+          : 'bg-[#C8E1ED] text-[#1F3464] dark:bg-[#1F3464]/80 dark:text-[#C8E1ED]'
       };
     }
 
@@ -464,8 +464,8 @@
 
     const dias = status.diasRestantes !== undefined ? status.diasRestantes : TRIAL_DAYS;
     const colorClass = dias <= 2
-      ? 'bg-amber-100 text-amber-800 dark:bg-amber-950/80 dark:text-amber-300 border-amber-200 dark:border-amber-800'
-      : 'bg-indigo-50 text-indigo-700 dark:bg-indigo-950/60 dark:text-indigo-300 border-indigo-200 dark:border-indigo-800';
+      ? 'bg-amber-100 text-amber-900 dark:bg-amber-950/80 dark:text-amber-300 border-amber-300 dark:border-amber-800'
+      : 'bg-[#C8E1ED] text-[#1F3464] dark:bg-[#1F3464]/80 dark:text-[#C8E1ED] border-[#9AC4DA] dark:border-[#39B6FF]/40';
 
     return `
       <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold ${colorClass} border shadow-sm flex-shrink-0">

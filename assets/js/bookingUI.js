@@ -326,10 +326,10 @@
 
     const isInd = heatmapMode === 'individual';
     if (modeConsolBtn) {
-      modeConsolBtn.className = `px-3 py-1.5 rounded-md text-xs font-semibold cursor-pointer ${!isInd ? 'bg-blue-600 text-white shadow-sm' : ''}`;
+      modeConsolBtn.className = `mode-toggle-btn ${!isInd ? 'active' : ''}`;
     }
     if (modeIndBtn) {
-      modeIndBtn.className = `px-3 py-1.5 rounded-md text-xs font-semibold cursor-pointer ${isInd ? 'bg-blue-600 text-white shadow-sm' : ''}`;
+      modeIndBtn.className = `mode-toggle-btn ${isInd ? 'active' : ''}`;
     }
     if (propWrap) propWrap.classList.toggle('hidden', !isInd);
     if (typeWrap) typeWrap.classList.toggle('hidden', isInd);
@@ -361,7 +361,7 @@
     summaryEl.innerHTML = `
       <div class="rounded-xl border p-3" style="border-color: var(--border-color); background-color: var(--bg-elevated);">
         <p class="text-[11px] font-semibold" style="color: var(--text-secondary);">Ocupación pagada ${heatmapYear}</p>
-        <p class="text-xl font-extrabold text-emerald-600 dark:text-emerald-400 tabular-nums">${porcentajeOcupacion}%</p>
+        <p class="text-xl font-extrabold kpi-brand-accent tabular-nums">${porcentajeOcupacion}%</p>
       </div>
       <div class="rounded-xl border p-3" style="border-color: var(--border-color); background-color: var(--bg-elevated);">
         <p class="text-[11px] font-semibold" style="color: var(--text-secondary);">Noches ocupadas</p>
@@ -369,7 +369,7 @@
       </div>
       <div class="rounded-xl border p-3" style="border-color: var(--border-color); background-color: var(--bg-elevated);">
         <p class="text-[11px] font-semibold" style="color: var(--text-secondary);">Noches comprometidas</p>
-        <p class="text-xl font-extrabold text-amber-600 dark:text-amber-400 tabular-nums">${nochesComprometidas}</p>
+        <p class="text-xl font-extrabold kpi-orange-accent tabular-nums">${nochesComprometidas}</p>
       </div>
       <div class="rounded-xl border p-3" style="border-color: var(--border-color); background-color: var(--bg-elevated);">
         <p class="text-[11px] font-semibold" style="color: var(--text-secondary);">Propiedades en vista</p>
@@ -567,17 +567,17 @@
     kpiGrid.innerHTML = `
       <div class="rounded-xl border p-3" style="border-color: var(--border-color); background-color: var(--bg-elevated);">
         <p class="text-[11px] font-semibold" style="color: var(--text-secondary);">Ocupación efectiva</p>
-        <p class="text-xl font-extrabold text-emerald-600 dark:text-emerald-400 tabular-nums">${k.tasaOcupacion}%</p>
+        <p class="text-xl font-extrabold kpi-brand-accent tabular-nums">${k.tasaOcupacion}%</p>
         <p class="text-[11px]" style="color: var(--text-secondary);">${k.nochesOcupadas} / ${k.nochesDisponibles} noches disp.</p>
       </div>
       <div class="rounded-xl border p-3" style="border-color: var(--border-color); background-color: var(--bg-elevated);">
         <p class="text-[11px] font-semibold" style="color: var(--text-secondary);">Ingresos confirmados</p>
-        <p class="text-xl font-extrabold text-emerald-600 dark:text-emerald-400 tabular-nums">${formatearMonedaUSD(k.ingresosConfirmados)}</p>
+        <p class="text-xl font-extrabold kpi-revenue-accent tabular-nums">${formatearMonedaUSD(k.ingresosConfirmados)}</p>
         <p class="text-[11px]" style="color: var(--text-secondary);">Prorrateado al período</p>
       </div>
       <div class="rounded-xl border p-3" style="border-color: var(--border-color); background-color: var(--bg-elevated);">
         <p class="text-[11px] font-semibold" style="color: var(--text-secondary);">Saldo por cobrar</p>
-        <p class="text-xl font-extrabold ${k.saldoPorCobrar > 0 ? 'text-amber-600 dark:text-amber-400' : ''} tabular-nums">${formatearMonedaUSD(k.saldoPorCobrar)}</p>
+        <p class="text-xl font-extrabold ${k.saldoPorCobrar > 0 ? 'kpi-orange-accent' : ''} tabular-nums">${formatearMonedaUSD(k.saldoPorCobrar)}</p>
         <p class="text-[11px]" style="color: var(--text-secondary);">Comprometido: ${formatearMonedaUSD(k.ingresosComprometidos)}</p>
       </div>
       <div class="rounded-xl border p-3" style="border-color: var(--border-color); background-color: var(--bg-elevated);">
@@ -726,7 +726,7 @@
                   <td class="font-bold text-amber-700 dark:text-amber-400 tabular-nums">${formatearMonedaUSD(row.saldoPendiente)}</td>
                   <td class="no-print whitespace-nowrap">
                     <button type="button" data-action="inspect-booking" data-booking-id="${escapeHtml(row.reservacion.id)}" class="px-2 py-1 rounded border text-xs font-semibold cursor-pointer mr-1" style="border-color: var(--border-color);">Revisar</button>
-                    <button type="button" data-action="whatsapp-booking" data-booking-id="${escapeHtml(row.reservacion.id)}" class="px-2 py-1 rounded bg-green-600 hover:bg-green-700 text-white text-xs font-semibold cursor-pointer">📲 WA</button>
+                    <button type="button" data-action="whatsapp-booking" data-booking-id="${escapeHtml(row.reservacion.id)}" class="btn-whatsapp px-2.5 py-1 text-xs cursor-pointer">📲 WA</button>
                   </td>
                 </tr>
               `).join('')}
@@ -942,8 +942,8 @@
         ${reserva.observaciones ? `<p class="text-xs italic" style="color: var(--text-secondary);">📝 ${escapeHtml(reserva.observaciones)}</p>` : ''}
 
         <div class="flex flex-wrap gap-2 pt-2 border-t" style="border-color: var(--border-color);">
-          ${!isOcupado ? `<button type="button" data-action="confirm-booking" data-booking-id="${escapeHtml(reserva.id)}" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold cursor-pointer">✅ Confirmar Pago → Ocupado</button>` : ''}
-          <button type="button" data-action="whatsapp-booking" data-booking-id="${escapeHtml(reserva.id)}" class="px-3 py-1.5 rounded-lg bg-green-600 hover:bg-green-700 text-white text-xs font-semibold cursor-pointer">📲 WhatsApp Cliente</button>
+          ${!isOcupado ? `<button type="button" data-action="confirm-booking" data-booking-id="${escapeHtml(reserva.id)}" class="btn-primary px-3 py-1.5 text-xs cursor-pointer">✅ Confirmar Pago → Ocupado</button>` : ''}
+          <button type="button" data-action="whatsapp-booking" data-booking-id="${escapeHtml(reserva.id)}" class="btn-whatsapp px-3 py-1.5 text-xs cursor-pointer">📲 WhatsApp Cliente</button>
           <button type="button" data-action="edit-booking" data-booking-id="${escapeHtml(reserva.id)}" class="px-3 py-1.5 rounded-lg border text-xs font-semibold cursor-pointer" style="border-color: var(--border-color);">✏️ Editar</button>
           <button type="button" data-action="cancel-booking" data-booking-id="${escapeHtml(reserva.id)}" class="px-3 py-1.5 rounded-lg border border-rose-200 dark:border-rose-800 text-rose-700 dark:text-rose-300 text-xs font-semibold cursor-pointer">🗑️ Cancelar y Liberar</button>
         </div>
@@ -991,7 +991,7 @@
       if (celda.ocupadas.length > 0) {
         sections.push(`
           <div class="space-y-2">
-            <h2 class="text-xs font-bold uppercase tracking-wider text-emerald-600 dark:text-emerald-400">Ocupadas (${celda.ocupadas.length})</h2>
+            <h2 class="text-xs font-bold uppercase tracking-wider kpi-brand-accent">Ocupadas (${celda.ocupadas.length})</h2>
             ${celda.ocupadas.map(x => renderBookingCardHtml(x.reservacion, x.propiedad)).join('')}
           </div>
         `);

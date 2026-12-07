@@ -52,7 +52,12 @@ Registro de todo lo que debe preservarse entre sesiones de trabajo: estructura d
   - Validación 100% offline de tokens Base64 firmados con sal `Halterofilia-SuperSecret-Salt-2026` (delimitadores `|` y `:`), usando el motor SHA-256 JS puro para garantizar funcionamiento real incluso bajo protocolo `file://`.
   - Bloqueo estricto mediante `<dialog id="licenseModal">` (`closedby="none"` + intercepción de `cancel`/`Esc`) cuando expira el trial o la licencia temporal.
 - **Compilación de Versión Fija y Créditos en Footer:**
-  - Formato oficial: `"Análisis/Diseño de Andres Aguiar V", YYYY MM NNN, "Santiago de Chile Contacto +56933395447 - Whatsapp +56933395447"` gestionado por `scripts/compile.js` y `version.json` (versión actual: `2026 12 005`).
+  - Formato oficial: `"Análisis/Diseño de Andres Aguiar V", YYYY MM NNN, "Santiago de Chile Contacto +56933395447 - Whatsapp +56933395447"` gestionado por `scripts/compile.js` y `version.json` (versión actual: `2026 12 006`).
+- **Sistema de Diseño y Paleta Compatible 100% con Tu Hogar Temporal (`tuhogartemporal.com`, Spec 006):**
+  - Paleta oficial extraída de `https://tuhogartemporal.com/`: Azul Corporativo (`#1F3464` / `#053166`), Naranja CTA (`#FA7F29`), Celeste (`#39B6FF` / `#0095F3`), Celeste Hielo (`#C8E1ED`), Gris Carbón Institucional (`#393E46`) y Verde WhatsApp (`#01A884`, variante WCAG AA `#017A60`).
+  - Tipografía **Outfit** (encabezados geométricos) + **Work Sans** (cuerpo y UI) con `display=swap` y fallback nativo offline.
+  - Decisiones aprobadas **1A + 2A + 3A**: botones CTA `.btn-primary` en `#FA7F29` con texto `#1F3464` (`4.69:1` WCAG AA); encabezado de doble nivel (`#393E46` + barra sticky translúcida) conservando el nombre **Reservas-Calendario** sin imágenes hotlinkeadas; Mapa de Calor armonizado con escala Azul Corporativo / Celeste (`#C8E1ED` → `#6EC8FF` → `#0095F3` → `#1F3464`) para *Ocupado* + Naranja `#FA7F29` para *Comprometido* + anillo rojo para *Vencido*.
+  - Footer en Gris Carbón (`#393E46`) con enlaces `.dev-link` en Celeste (`#39B6FF`, `4.77:1`), modo oscuro derivado (`#141923` / `#1C2331` / `#252E3F`), `accent-color` de marca, soporte `@media (forced-colors: active)` e impresión limpia `@media print`.
 - **Sección de Reportes Básicos de Gestión Offline (Spec 005):**
   - Motor puro en `assets/js/reportsDomain.js` con prorrateo proporcional por noches dentro del período consultado (`[desde, hasta + 1 día)`, estándar hotelero/BNB).
   - 5 reportes en USD filtrables por rango de fechas (con accesos rápidos *Este mes*, *Mes anterior*, *Año actual*, *Próximos 30 días*), Tipo y cascada **Estado → Ciudad**: (1) Resumen Ejecutivo con Ocupación %, Ingresos Confirmados, Comprometido, Saldo por Cobrar, ADR, RevPAR y Tasa de Cancelación; (2) Desempeño y Rentabilidad por Propiedad; (3) Desempeño Geográfico por Estado de Venezuela; (4) Cuentas por Cobrar y Compromisos Pendientes con acciones directas (*Revisar* / *WhatsApp*); y (5) Agenda Cronológica de Check-outs y Check-ins.
@@ -63,7 +68,7 @@ Registro de todo lo que debe preservarse entre sesiones de trabajo: estructura d
   - La aritmética de fechas utiliza cadenas `YYYY-MM-DD` sobre UTC puro (`Date.UTC`), evitando errores por cambios de horario (DST) y soportando años bisiestos (366 días) y cruces de año.
 - **Mapa de Calor Anual tipo GitHub Consolidado e Individual (Spec 002):**
   - Grilla anual de 12 meses en CSS Grid puro (7 filas Lun–Dom × 52–53 semanas) con selector de año y scroll horizontal en móviles (375 px).
-  - Soporta **Vista Consolidada del Pool** (intensidad gradual 0%–100% + desglose diario de ocupadas/comprometidas/desocupadas) y **Vista Individual por Propiedad** (*Ocupado* verde esmeralda, *Comprometido* ámbar con borde rojo si la fecha límite venció, *Desocupado* neutro).
+  - Soporta **Vista Consolidada del Pool** (intensidad gradual 0%–100% + desglose diario de ocupadas/comprometidas/desocupadas) y **Vista Individual por Propiedad** (*Ocupado* escala Azul Corporativo `#1F3464`/`#39B6FF`, *Comprometido* Naranja `#FA7F29` con borde rojo si la fecha límite venció, *Desocupado* neutro — armonizado en Spec 006).
   - Alerta visual para reservas comprometidas cuya fecha límite venció sin liberar días automáticamente (el cambio de estado y la cancelación son siempre manuales).
 - **Protección de Historial, WhatsApp Manual y Respaldo Portátil (Spec 002):**
   - Las propiedades con historial de reservaciones no se eliminan destructivamente; se archivan/desactivan conservando su trazabilidad.
@@ -76,6 +81,11 @@ Registro de todo lo que debe preservarse entre sesiones de trabajo: estructura d
 ---
 
 ## 3. Historial de cambios
+
+### 2026-12-07 — Implementación de Spec 006: Diseño y Paleta 100% Compatible con Tu Hogar Temporal (Compilación 2026 12 006)
+- **Sistema de diseño y tokens oficiales (T1 y T2):** Se creó `tests/theme-branding.test.js` (TDD Rojo → Verde con validación matemática de contraste WCAG AA) y se actualizó `assets/css/custom.css` con la paleta exacta de `tuhogartemporal.com` (`#1F3464`, `#053166`, `#FA7F29`, `#39B6FF`, `#0095F3`, `#C8E1ED`, `#393E46`, `#01A884`), botones CTA `#FA7F29`/`#1F3464` (Opción 1A), Mapa de Calor en escala azul/celeste + naranja `#FA7F29` (Opción 3A), modo oscuro derivado, `accent-color`, `@media (forced-colors: active)` y `@media print`.
+- **Interfaz y componentes dinámicos (T3):** Se actualizaron `index.html`, `assets/js/bookingUI.js` y `assets/js/license.js` integrando `Outfit` + `Work Sans`, franja superior institucional `#393E46` con encabezado **Reservas-Calendario** (Opción 2A), emblema corporativo `.brand-emblem`, cabeceras con acento Celeste Hielo `#C8E1ED`, footer `#393E46` con `#footerCredits` intacto y eliminación de clases `blue-600`/`indigo-*` residuales.
+- **Compilación y publicación (T4):** Se compiló la versión fija `2026 12 006`, pasaron `48/48` pruebas en verde (`npm test`) y se publicó en GitHub (`origin/main`).
 
 ### 2026-12-04 — Implementación de Spec 005: Sección de Reportes Básicos de Gestión, Exportación CSV e Impresión (Compilación 2026 12 005)
 - **Motor puro de reportes (T1):** Se creó `assets/js/reportsDomain.js` con prorrateo BNB por noches, KPIs ejecutivos (Ocupación %, Ingresos Confirmados USD, Saldo por Cobrar, ADR, RevPAR, Cancelaciones), rankings por propiedad y Estado de Venezuela, cuentas por cobrar priorizando vencidas, agenda cronológica check-out/check-in y generador CSV UTF-8 BOM (`tests/reports-domain.test.js`).
