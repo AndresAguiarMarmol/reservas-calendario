@@ -1,0 +1,236 @@
+rules_version = '2';
+
+// ===============================================================
+// Assumed Data Model & Access Architecture
+// ===============================================================
+//
+// Project: reservas-calendario-ve (Cloud Firestore Standard Edition)
+// Application: Reservas-Calendario (Venezuela property rental occupancy &
+// booking calendar, USD).
+//
+// SECURITY TRADE-OFF NOTE (Spec 007 — Option 3A, Operator-Approved):
+//   This application is intentionally designed as a single-tenant operator
+//   workspace WITHOUT a Firebase Auth login screen (Spec 003 removed login
+//   and uses offline device licensing; the app must also run seamlessly from
+//   `file://` and GitHub Pages while sharing the property/booking pool across
+//   operator devices).
+//
+//   Because `reservas_properties` and `reservas_bookings` permit read/write
+//   without `request.auth != null`, anyone possessing the Firebase project
+//   config could read or write valid documents in these two collections
+//   (including client contact fields `clienteNombre` and `clienteTelefono`
+//   stored on bookings). To mitigate abuse, these rules enforce strict schema
+//   validation (`hasOnly`, `hasAll`), document ID consistency, immutable IDs,
+//   enum allowlists, string length bounds, numeric bounds, ISO date validation,
+//   and default-deny on all other paths and subcollections.
+//
+//   HOW TO HARDEN FOR MULTI-USER / PUBLIC DEPLOYMENTS:
+//   1. Enable Firebase Authentication (e.g., Email/Password or Google Sign-In)
+//      and set an operator custom claim (e.g., `request.auth.token.operator == true`)
+//      or a verified allowlist of operator UIDs/emails.
+//   2. Add `function isAuthenticated() { return request.auth != null; }` and
+//      `function isOwner(uid) { return isAuthenticated() && request.auth.uid == uid; }`,
+//      then gate every `read`, `create`, `update`, and `delete` rule below with
+//      `isAuthenticated()` (and custom claim / ownership checks).
+//   3. Enable Firebase App Check with reCAPTCHA Enterprise / Play Integrity
+//      on Cloud Firestore to block automated non-app clients.
+//
+// Collection: reservas_properties
+// Document ID: {propId} (e.g., "prop_<12-hex-chars>", 1..80 chars)
+// Fields:
+//   - id: string (required, 1..80 chars, must equal propId, immutable on update)
+//   - nombre: string (required, 1..150 chars) - Property display name/code
+//   - tipo: string (required, enum: 'apartamento' | 'casa' | 'local')
+//   - ciudad: string (required, 1..100 chars) - City name
+//   - estado: string (required, 1..100 chars) - Venezuelan State
+//   - capacidad: number (required, 1..500) - Guest capacity
+//   - tarifaDia: number (required, 0..1000000) - Daily rate in USD
+//   - tarifaSemana: number (required, 0..5000000) - Weekly rate in USD
+//   - tarifaMes: number (required, 0..20000000) - Monthly rate in USD
+//   - activa: bool (required) - Active vs archived flag
+//   - region: string (optional, 0..100 chars) - Legacy mirror of `estado`
+//   - direccion: string (optional, 0..300 chars) - Street address
+//   - notas: string (optional, 0..2000 chars) - Internal notes
+//   - createdAt: string (optional, 0..50 chars, immutable if present on update)
+//   - updatedAt: string (optional, 0..50 chars) - ISO 8601 update timestamp
+//
+// Collection: reservas_bookings
+// Document ID: {bookingId} (e.g., "res_<12-hex-chars>", 1..80 chars)
+// Fields:
+//   - id: string (required, 1..80 chars, must equal bookingId, immutable on update)
+//   - propiedadId: string (required, 1..80 chars) - Referenced property ID
+//   - checkIn: string (required, YYYY-MM-DD) - Check-in date (inclusive)
+//   - checkOut: string (required, YYYY-MM-DD, checkOut > checkIn) - Check-out date (exclusive)
+//   - estado: string (required, enum: 'comprometido' | 'ocupado' | 'cancelada')
+//   - clienteNombre: string (required, 1..150 chars) - Client full name
+//   - modalidad: string (required, enum: 'dias' | 'semanas' | 'meses')
+//   - montoEstimado: number (required, 0..50000000) - Estimated total in USD
+//   - abono: number (required, 0..50000000) - Deposit / paid amount in USD
+//   - clienteTelefono: string (optional, 0..60 chars) - Client phone for WhatsApp
+//   - fechaLimiteConfirmacion: string (optional, 0..10 chars, '' or YYYY-MM-DD)
+//   - observaciones: string (optional, 0..2000 chars) - Booking notes
+//   - createdAt: string (optional, 0..50 chars, immutable if present on update)
+//   - updatedAt: string (optional, 0..50 chars) - ISO 8601 update timestamp
+//
+// All other collections and nested subcollections:
+//   Explicitly denied (`allow read, write: if false;`).
+//
+// ===============================================================
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ===============================================================
+    // Helper Functions
+    // ===============================================================
+
+    // Schema & Field Integrity helpers
+    function hasRequiredFields(fields) {
+      return request.resource.data.keys().hasAll(fields);
+    }
+
+    function hasOnlyAllowedFields(fields) {
+      return request.resource.data.keys().hasOnly(fields);
+    }
+
+    function areImmutableFieldsUnchanged(fields) {
+      return !request.resource.data.diff(resource.data).affectedKeys().hasAny(fields);
+    }
+
+    // Protects an optional field (such as createdAt) from modification or deletion
+    // once set on an existing document, while allowing legacy documents without it
+    // to be updated cleanly.
+    function isOptionalFieldImmutableIfPresent(field) {
+      return !(field in resource.data) ||
+        (field in request.resource.data && request.resource.data[field] == resource.data[field]);
+    }
+
+    // Primitive Type & Bounds validators
+    function isValidString(val, minLen, maxLen) {
+      return val is string &&
+        val.size() >= minLen &&
+        val.size() <= maxLen;
+    }
+
+    function isValidOptionalString(data, field, minLen, maxLen) {
+      return !(field in data) ||
+        isValidString(data[field], minLen, maxLen);
+    }
+
+    // Note: in CEL, `is number` matches both int and float, and range comparisons
+    // naturally reject NaN and +/-Infinity.
+    function isValidNumberRange(val, minVal, maxVal) {
+      return val is number &&
+        val >= minVal &&
+        val <= maxVal;
+    }
+
+    // Validates YYYY-MM-DD calendar format (months 01..12, days 01..31).
+    // Note: regex validates format and numeric ranges only, not month-specific
+    // day counts (e.g., Feb 30); client domain logic enforces exact UTC calendar dates.
+    function isValidIsoDate(val) {
+      return val is string &&
+        val.size() == 10 &&
+        val.matches('^\\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\\d|3[01])$');
+    }
+
+    function isValidOptionalIsoDate(data, field) {
+      return !(field in data) ||
+        (data[field] is string &&
+         (data[field] == '' || isValidIsoDate(data[field])));
+    }
+
+    // ===============================================================
+    // Domain Validators (Called in BOTH create and update)
+    // ===============================================================
+
+    function isValidProperty(data, propId) {
+      return hasOnlyAllowedFields([
+          'id', 'nombre', 'tipo', 'ciudad', 'estado', 'region', 'direccion',
+          'capacidad', 'tarifaDia', 'tarifaSemana', 'tarifaMes', 'notas',
+          'activa', 'createdAt', 'updatedAt'
+        ]) &&
+        hasRequiredFields([
+          'id', 'nombre', 'tipo', 'ciudad', 'estado',
+          'capacidad', 'tarifaDia', 'tarifaSemana', 'tarifaMes', 'activa'
+        ]) &&
+        isValidString(data.id, 1, 80) &&
+        data.id == propId &&
+        isValidString(data.nombre, 1, 150) &&
+        data.tipo is string &&
+        data.tipo in ['apartamento', 'casa', 'local'] &&
+        isValidString(data.ciudad, 1, 100) &&
+        isValidString(data.estado, 1, 100) &&
+        isValidNumberRange(data.capacidad, 1, 500) &&
+        isValidNumberRange(data.tarifaDia, 0, 1000000) &&
+        isValidNumberRange(data.tarifaSemana, 0, 5000000) &&
+        isValidNumberRange(data.tarifaMes, 0, 20000000) &&
+        data.activa is bool &&
+        isValidOptionalString(data, 'region', 0, 100) &&
+        isValidOptionalString(data, 'direccion', 0, 300) &&
+        isValidOptionalString(data, 'notas', 0, 2000) &&
+        isValidOptionalString(data, 'createdAt', 0, 50) &&
+        isValidOptionalString(data, 'updatedAt', 0, 50);
+    }
+
+    function isValidBooking(data, bookingId) {
+      return hasOnlyAllowedFields([
+          'id', 'propiedadId', 'checkIn', 'checkOut', 'estado',
+          'clienteNombre', 'clienteTelefono', 'modalidad',
+          'montoEstimado', 'abono', 'fechaLimiteConfirmacion',
+          'observaciones', 'createdAt', 'updatedAt'
+        ]) &&
+        hasRequiredFields([
+          'id', 'propiedadId', 'checkIn', 'checkOut', 'estado',
+          'clienteNombre', 'modalidad', 'montoEstimado', 'abono'
+        ]) &&
+        isValidString(data.id, 1, 80) &&
+        data.id == bookingId &&
+        isValidString(data.propiedadId, 1, 80) &&
+        isValidIsoDate(data.checkIn) &&
+        isValidIsoDate(data.checkOut) &&
+        data.checkOut > data.checkIn &&
+        data.estado is string &&
+        data.estado in ['comprometido', 'ocupado', 'cancelada'] &&
+        isValidString(data.clienteNombre, 1, 150) &&
+        data.modalidad is string &&
+        data.modalidad in ['dias', 'semanas', 'meses'] &&
+        isValidNumberRange(data.montoEstimado, 0, 50000000) &&
+        isValidNumberRange(data.abono, 0, 50000000) &&
+        isValidOptionalString(data, 'clienteTelefono', 0, 60) &&
+        isValidOptionalIsoDate(data, 'fechaLimiteConfirmacion') &&
+        isValidOptionalString(data, 'observaciones', 0, 2000) &&
+        isValidOptionalString(data, 'createdAt', 0, 50) &&
+        isValidOptionalString(data, 'updatedAt', 0, 50);
+    }
+
+    // ===============================================================
+    // Collection Rules
+    // ===============================================================
+
+    // Property pool (Spec 007 Option 3A: operator-approved single-tenant pool without login)
+    match /reservas_properties/{propId} {
+      allow read: if true;
+      allow create: if isValidProperty(request.resource.data, propId);
+      allow update: if isValidProperty(request.resource.data, propId) &&
+                       areImmutableFieldsUnchanged(['id']) &&
+                       isOptionalFieldImmutableIfPresent('createdAt');
+      allow delete: if true;
+    }
+
+    // Bookings calendar (Spec 007 Option 3A: operator-approved single-tenant pool without login)
+    match /reservas_bookings/{bookingId} {
+      allow read: if true;
+      allow create: if isValidBooking(request.resource.data, bookingId);
+      allow update: if isValidBooking(request.resource.data, bookingId) &&
+                       areImmutableFieldsUnchanged(['id']) &&
+                       isOptionalFieldImmutableIfPresent('createdAt');
+      allow delete: if true;
+    }
+
+    // Default deny for all other collections and nested subcollections
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

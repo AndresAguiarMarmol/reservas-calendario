@@ -1779,6 +1779,41 @@
     }
   }
 
+  function updateCloudStatusBadge(status) {
+    if (typeof document === 'undefined') return;
+    const badge = document.getElementById('cloudSyncStatus');
+    if (!badge) return;
+
+    const labels = {
+      connected: '☁️ FireDB conectado',
+      syncing: '🔄 Sincronizando...',
+      connecting: '⏳ Conectando FireDB...',
+      error: '⚠️ Error de nube (local activo)',
+      offline: '📴 Modo local'
+    };
+    badge.textContent = labels[status] || labels.offline;
+    badge.setAttribute('data-sync-status', status || 'offline');
+  }
+
+  function initCloudPersistenceOnce() {
+    try {
+      const fb = root && root.FirebaseService;
+      if (!fb || typeof fb.init !== 'function') {
+        updateCloudStatusBadge('offline');
+        return;
+      }
+      fb.init({
+        onStatusChange: updateCloudStatusBadge,
+        onRemoteChange: () => {
+          loadStateFromDisk();
+          renderAll();
+        }
+      });
+    } catch (e) {
+      updateCloudStatusBadge('offline');
+    }
+  }
+
   function mount(options = {}) {
     if (typeof options.notify === 'function') notifyFn = options.notify;
     if (typeof document === 'undefined') return;
@@ -1786,6 +1821,7 @@
     if (!mounted) {
       bindEventsOnce();
       mounted = true;
+      initCloudPersistenceOnce();
     }
     renderAll();
   }

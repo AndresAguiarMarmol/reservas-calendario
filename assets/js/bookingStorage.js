@@ -36,6 +36,22 @@
     }
   }
 
+  function resolveFirebaseService(custom) {
+    if (custom) return custom;
+    if (root && root.FirebaseService) return root.FirebaseService;
+    return null;
+  }
+
+  function writeLocalArrays(st, properties, bookings) {
+    try {
+      st.setItem(STORAGE_KEYS.PROPERTIES, JSON.stringify(Array.isArray(properties) ? properties : []));
+      st.setItem(STORAGE_KEYS.BOOKINGS, JSON.stringify(Array.isArray(bookings) ? bookings : []));
+      return true;
+    } catch (e) {
+      return false;
+    }
+  }
+
   function safeReadArray(storage, key) {
     try {
       const raw = storage.getItem(key);
@@ -69,39 +85,73 @@
   }
 
   /**
-   * Persiste propiedades y reservaciones de forma segura en localStorage (RF-22).
+   * Persiste propiedades y reservaciones en localStorage y sincroniza con Cloud Firestore si está activo (RF-22, Spec 007).
    * @param {Storage} [storage]
    * @param {Array<object>} properties
    * @param {Array<object>} bookings
+   * @param {{ skipRemote?: boolean, forceFullReplace?: boolean, firebaseService?: object }} [options]
    * @returns {boolean}
    */
-  function guardarDatos(storage, properties = [], bookings = []) {
+  function guardarDatos(storage, properties = [], bookings = [], options = {}) {
     const st = resolveLocalStorage(storage);
     if (!st) return false;
 
-    try {
-      st.setItem(STORAGE_KEYS.PROPERTIES, JSON.stringify(Array.isArray(properties) ? properties : []));
-      st.setItem(STORAGE_KEYS.BOOKINGS, JSON.stringify(Array.isArray(bookings) ? bookings : []));
-      return true;
-    } catch (e) {
-      return false;
+    const safeProps = Array.isArray(properties) ? properties : [];
+    const safeBookings = Array.isArray(bookings) ? bookings : [];
+    const saved = writeLocalArrays(st, safeProps, safeBookings);
+    if (!saved) return false;
+
+    const opts = options && typeof options === 'object' ? options : {};
+    if (!opts.skipRemote) {
+      const fb = resolveFirebaseService(opts.firebaseService);
+      if (fb && typeof fb.isReady === 'function' && fb.isReady() && typeof fb.syncAll === 'function') {
+        fb.syncAll(safeProps, safeBookings, { forceFullReplace: Boolean(opts.forceFullReplace) });
+      }
     }
+
+    return true;
   }
 
   /**
-   * Valida y restaura un respaldo portátil sin alterar datos vigentes si el archivo falla (RF-24).
+   * Aplica datos provenientes de Cloud Firestore al caché local sin disparar escritura remota recursiva (Spec 007).
+   * @param {Storage} [storage]
+   * @param {{ properties?: Array<object>, bookings?: Array<object> }} remoteData
+   * @returns {boolean}
+   */
+  function aplicarDatosRemotos(storage, remoteData = {}) {
+    const st = resolveLocalStorage(storage);
+    if (!st) return false;
+
+    const Domain = resolveDomain();
+    const rawProps = Array.isArray(remoteData.properties) ? remoteData.properties : [];
+    const properties = typeof Domain.normalizarPropiedadGeografia === 'function'
+      ? rawProps.map(Domain.normalizarPropiedadGeografia)
+      : rawProps;
+    const bookings = Array.isArray(remoteData.bookings) ? remoteData.bookings : [];
+
+    return writeLocalArrays(st, properties, bookings);
+  }
+
+  /**
+   * Valida y restaura un respaldo portátil sin alterar datos vigentes si el archivo falla (RF-24, Spec 007).
    * @param {Storage} [storage]
    * @param {string|object} rawBackup
+   * @param {{ firebaseService?: object }} [options]
    * @returns {{ ok: boolean, error?: string, properties?: Array<object>, bookings?: Array<object> }}
    */
-  function restaurarRespaldo(storage, rawBackup) {
+  function restaurarRespaldo(storage, rawBackup, options = {}) {
     const Domain = resolveDomain();
     const validation = Domain.validarRespaldoDatos(rawBackup);
     if (!validation.valido) {
       return { ok: false, error: validation.error };
     }
 
-    const saved = guardarDatos(storage, validation.properties, validation.bookings);
+    const opts = options && typeof options === 'object' ? options : {};
+    const saved = guardarDatos(storage, validation.properties, validation.bookings, {
+      skipRemote: false,
+      forceFullReplace: true,
+      firebaseService: opts.firebaseService
+    });
     if (!saved) {
       return { ok: false, error: 'No se pudo escribir en el almacenamiento local del navegador.' };
     }
@@ -117,6 +167,7 @@
     STORAGE_KEYS,
     cargarDatos,
     guardarDatos,
+    aplicarDatosRemotos,
     restaurarRespaldo
   });
 }));

@@ -77,7 +77,7 @@
             <span class="brand-topbar-dot" aria-hidden="true"></span>
             <span class="truncate">Alquiler Temporal · Venezuela (USD)</span>
           </p>
-          <span class="hidden sm:inline font-semibold text-[#C8E1ED] flex-shrink-0">Gestión de Ocupación y Reportes</span>
+          <span id="cloudSyncStatus" data-sync-status="offline" class="font-semibold text-[#C8E1ED] flex-shrink-0" title="Estado de sincronización con Firebase Cloud Firestore">📴 Modo local</span>
         </div>
       </div>
 
@@ -512,7 +512,7 @@
 
     <footer class="app-footer py-4 px-4 mt-auto">
       <div class="max-w-6xl mx-auto">
-        <div class="footer-credits" id="footerCredits">"Análisis/Diseño de Andres Aguiar V", 2026 12 006, "Santiago de Chile Contacto <a href="tel:+56933395447" class="dev-link">+56933395447</a> - Whatsapp <a href="https://wa.me/56933395447" target="_blank" rel="noopener noreferrer" class="dev-link">+56933395447</a>"</div>
+        <div class="footer-credits" id="footerCredits">"Análisis/Diseño de Andres Aguiar V", 2026 12 007, "Santiago de Chile Contacto <a href="tel:+56933395447" class="dev-link">+56933395447</a> - Whatsapp <a href="https://wa.me/56933395447" target="_blank" rel="noopener noreferrer" class="dev-link">+56933395447</a>"</div>
       </div>
     </footer>
   </div>
@@ -806,6 +806,11 @@
   <script src="assets/js/license.js"></script>
   <script src="assets/js/venezuelaLocations.js"></script>
   <script src="assets/js/bookingDomain.js"></script>
+  <!-- SDK Firebase Compat v10 + Persistencia Cloud Firestore Offline-First (Spec 007) -->
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
+  <script src="assets/js/firebaseConfig.js"></script>
+  <script src="assets/js/firebaseService.js"></script>
   <script src="assets/js/bookingStorage.js"></script>
   <script src="assets/js/reportsDomain.js"></script>
   <script src="assets/js/bookingUI.js"></script>

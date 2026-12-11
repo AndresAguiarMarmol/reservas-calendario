@@ -28,6 +28,12 @@ Registro de todo lo que debe preservarse entre sesiones de trabajo: estructura d
 - **Clave:** `reservas_bookings_data` (Spec 002)
   - Arreglo JSON de reservaciones (`id`, `propiedadId`, `checkIn`, `checkOut`, `estado`: `comprometido|ocupado|cancelada`, `clienteNombre`, `clienteTelefono`, `modalidad`: `dias|semanas|meses`, `montoEstimado`, `abono`, `fechaLimiteConfirmacion`, `observaciones`, `createdAt`, `updatedAt`).
 
+### C. Persistencia en la Nube — Firebase Cloud Firestore (Spec 007)
+- **Proyecto Firebase:** `reservas-calendario-ve` (`Reservas Calendario VE`, Web App `1:291452340701:web:15bdd0f8cab89115e6ce34`), Base `(default)` Edición **Standard** en **`us-east1`**.
+- **Colección `reservas_properties/{propId}`:** Documentos de propiedades del portafolio en Venezuela (espejo sincronizado de `reservas_properties_data`, `id == propId`).
+- **Colección `reservas_bookings/{bookingId}`:** Documentos de reservaciones BNB (espejo sincronizado de `reservas_bookings_data`, `id == bookingId`).
+- **Alcance local preservado:** La licencia offline (`reservas_device_id`, `reservas_trial_start_date`, `reservas_license_token`, `reservas_license_payload`, `reservas_license_email`) y el tema (`reservas_theme`) permanecen estrictamente locales al dispositivo.
+
 ---
 
 ## 2. Decisiones vigentes
@@ -52,7 +58,12 @@ Registro de todo lo que debe preservarse entre sesiones de trabajo: estructura d
   - Validación 100% offline de tokens Base64 firmados con sal `Halterofilia-SuperSecret-Salt-2026` (delimitadores `|` y `:`), usando el motor SHA-256 JS puro para garantizar funcionamiento real incluso bajo protocolo `file://`.
   - Bloqueo estricto mediante `<dialog id="licenseModal">` (`closedby="none"` + intercepción de `cancel`/`Esc`) cuando expira el trial o la licencia temporal.
 - **Compilación de Versión Fija y Créditos en Footer:**
-  - Formato oficial: `"Análisis/Diseño de Andres Aguiar V", YYYY MM NNN, "Santiago de Chile Contacto +56933395447 - Whatsapp +56933395447"` gestionado por `scripts/compile.js` y `version.json` (versión actual: `2026 12 006`).
+  - Formato oficial: `"Análisis/Diseño de Andres Aguiar V", YYYY MM NNN, "Santiago de Chile Contacto +56933395447 - Whatsapp +56933395447"` gestionado por `scripts/compile.js` y `version.json` (versión actual: `2026 12 007`).
+- **Persistencia Híbrida Offline-First en Firebase Cloud Firestore (Spec 007):**
+  - Proyecto dedicado `reservas-calendario-ve`, Cloud Firestore **Standard** en `us-east1`, SDK Firebase Compat v10 (UMD compatible con GitHub Pages y `file://`) + `assets/js/firebaseConfig.js` + `assets/js/firebaseService.js`.
+  - Mantiene intactas las firmas de `BookingStorage` (`cargarDatos`, `guardarDatos`, `restaurarRespaldo`), conservando `localStorage` como caché instantáneo/respaldo offline y sincronizando diferencialmente en lotes `WriteBatch` (≤ 450 ops) con `onSnapshot` en tiempo real sin bucles y **First-Sync Guard** (si Firestore está vacío al primer arranque, sube los datos locales existentes sin pérdida).
+  - Reglas `firestore.rules` generadas por `firestore-rules-author` bajo esquema estricto de negocio compartido (Opción 3A: sin login, `hasOnly`, `hasAll`, tipos, enumeraciones, rangos numéricos/longitud, validación ISO `checkOut > checkIn`, inmutabilidad de `id`/`createdAt` y denegación por defecto).
+  - Indicador discreto `#cloudSyncStatus` en `.brand-topbar` (`☁️ FireDB conectado`, `🔄 Sincronizando...`, `📴 Modo local`).
 - **Sistema de Diseño y Paleta Compatible 100% con Tu Hogar Temporal (`tuhogartemporal.com`, Spec 006):**
   - Paleta oficial extraída de `https://tuhogartemporal.com/`: Azul Corporativo (`#1F3464` / `#053166`), Naranja CTA (`#FA7F29`), Celeste (`#39B6FF` / `#0095F3`), Celeste Hielo (`#C8E1ED`), Gris Carbón Institucional (`#393E46`) y Verde WhatsApp (`#01A884`, variante WCAG AA `#017A60`).
   - Tipografía **Outfit** (encabezados geométricos) + **Work Sans** (cuerpo y UI) con `display=swap` y fallback nativo offline.
@@ -81,6 +92,11 @@ Registro de todo lo que debe preservarse entre sesiones de trabajo: estructura d
 ---
 
 ## 3. Historial de cambios
+
+### 2026-12-11 — Implementación de Spec 007: Persistencia en Firebase Cloud Firestore Offline-First (Compilación 2026 12 007)
+- **Infraestructura y seguridad Firebase (T1 y T2):** Se creó el proyecto dedicado `reservas-calendario-ve`, se aprovisionó Cloud Firestore Standard en `us-east1`, se registró la Web App (`assets/js/firebaseConfig.js`), se delegó `firestore.rules` al especialista `firestore-rules-author` (validación estricta de esquema para `reservas_properties` y `reservas_bookings` con denegación por defecto) y se desplegaron reglas e índices en Firebase.
+- **Servicio Offline-First e integración transparente (T3 y T4):** Se implementó `assets/js/firebaseService.js` (diff/batch ≤ 450 ops, `onSnapshot` tiempo real sin bucles, First-Sync Guard y cola serializada) integrado en `assets/js/bookingStorage.js`, `assets/js/bookingUI.js` e `index.html` (`#cloudSyncStatus`) bajo TDD estricto (`tests/firebase-storage.test.js`), preservando 100% intactos el resto de los módulos y el diseño Tu Hogar Temporal.
+- **Compilación y publicación (T5):** Se compiló la versión fija `2026 12 007`, pasaron `53/53` pruebas en verde (`npm test`) y se publicó en GitHub (`origin/main`).
 
 ### 2026-12-07 — Implementación de Spec 006: Diseño y Paleta 100% Compatible con Tu Hogar Temporal (Compilación 2026 12 006)
 - **Sistema de diseño y tokens oficiales (T1 y T2):** Se creó `tests/theme-branding.test.js` (TDD Rojo → Verde con validación matemática de contraste WCAG AA) y se actualizó `assets/css/custom.css` con la paleta exacta de `tuhogartemporal.com` (`#1F3464`, `#053166`, `#FA7F29`, `#39B6FF`, `#0095F3`, `#C8E1ED`, `#393E46`, `#01A884`), botones CTA `#FA7F29`/`#1F3464` (Opción 1A), Mapa de Calor en escala azul/celeste + naranja `#FA7F29` (Opción 3A), modo oscuro derivado, `accent-color`, `@media (forced-colors: active)` y `@media print`.
