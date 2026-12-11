@@ -36,13 +36,13 @@ Aplicación web de **Reservas y Calendario** (`Reservas-Calendario`, Análisis/D
   - `assets/js/bookingUI.js` (`BookingUI`): Pestañas operativas (*Mapa de Calor*, *Disponibilidad*, *Propiedades*, *Reportes*, *Respaldo*), selectores en cascada Estado → Ciudad de Venezuela, formato USD, grilla anual tipo GitHub, reportes + CSV/Impresión y diálogos nativos `<dialog>`.
   - `assets/js/app.js` (`AppController`): Orquestador de arranque directo (sin login), revalidación criptográfica de licencia, tema Claro/Oscuro y montaje protegido de `BookingUI` solo en `vista === 'app'`.
 - **Compilación de versión fija:** `scripts/compile.js` y `version.json` actualizan el bloque `#footerCredits` con formato `YYYY MM NNN` (`npm run build` / `npm run compile`).
-- **Compatibilidad directa:** 100% ejecutable abriendo `index.html` con doble clic (`file://`), servidor estático local o GitHub Pages.
+- **Compatibilidad y Despliegue:** 100% ejecutable abriendo `index.html` con doble clic (`file://`), servidor estático local, GitHub Pages o **Firebase Hosting** (`https://reservas-calendario-ve.web.app`, desplegable mediante `npm run deploy:hosting`).
 
 ---
 
 ## Cómo probar
 1. **Suite automatizada TDD:** Ejecutar `npm test` (`node --test tests/*.test.js`). Todas las pruebas deben pasar al 100% en verde.
-2. **Compilación de versión:** Ejecutar `npm run build` (o `node scripts/compile.js --no-increment` para verificar sin incrementar consecutivo).
+2. **Compilación y despliegue:** Ejecutar `npm run build` (o `node scripts/compile.js --no-increment` para verificar sin incrementar consecutivo) y `npm run deploy:hosting` para publicar la app en `https://reservas-calendario-ve.web.app`.
 3. **Flujo manual en navegador (`file://` o servidor local):**
    - Abrir `index.html`: debe ingresar directamente a `#appShell` sin pedir contraseña y mostrar el badge `Trial: 7d restantes` (visible también en vista móvil 375 px).
    - Clic en el badge de licencia: abre el diálogo nativo con `Device ID`, código `REQ`, botón copiar, enlace WhatsApp (`+56933395447`) y campo para activar token Base64.

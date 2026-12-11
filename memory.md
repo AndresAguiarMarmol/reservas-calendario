@@ -58,7 +58,10 @@ Registro de todo lo que debe preservarse entre sesiones de trabajo: estructura d
   - Validación 100% offline de tokens Base64 firmados con sal `Halterofilia-SuperSecret-Salt-2026` (delimitadores `|` y `:`), usando el motor SHA-256 JS puro para garantizar funcionamiento real incluso bajo protocolo `file://`.
   - Bloqueo estricto mediante `<dialog id="licenseModal">` (`closedby="none"` + intercepción de `cancel`/`Esc`) cuando expira el trial o la licencia temporal.
 - **Compilación de Versión Fija y Créditos en Footer:**
-  - Formato oficial: `"Análisis/Diseño de Andres Aguiar V", YYYY MM NNN, "Santiago de Chile Contacto +56933395447 - Whatsapp +56933395447"` gestionado por `scripts/compile.js` y `version.json` (versión actual: `2026 12 007`).
+  - Formato oficial: `"Análisis/Diseño de Andres Aguiar V", YYYY MM NNN, "Santiago de Chile Contacto +56933395447 - Whatsapp +56933395447"` gestionado por `scripts/compile.js` y `version.json` (versión actual: `2026 12 008`).
+- **Publicación en Firebase Hosting (Spec 008):**
+  - URL de producción en vivo: `https://reservas-calendario-ve.web.app` (y `https://reservas-calendario-ve.firebaseapp.com`), desplegable con `npm run deploy:hosting`.
+  - Bloque `hosting` en `firebase.json` con `"public": "."`, `"cleanUrls": true`, cabeceras de caché (`no-cache` en HTML) y seguridad (`nosniff`, `SAMEORIGIN`, `Referrer-Policy`), y lista estricta `ignore` (incluyendo `.git/**`, `.agents/**`, `.firebase/**`, `**/.*/**`, `tests/**`, `specs/**`, `docs/**`, `scripts/**`, `data/**`, `memory.md`, `AGENTS.md`, `firestore.rules`) para publicar únicamente los 13 archivos productivos (`index.html`, `version.json` y `assets/**`).
 - **Persistencia Híbrida Offline-First en Firebase Cloud Firestore (Spec 007):**
   - Proyecto dedicado `reservas-calendario-ve`, Cloud Firestore **Standard** en `us-east1`, SDK Firebase Compat v10 (UMD compatible con GitHub Pages y `file://`) + `assets/js/firebaseConfig.js` + `assets/js/firebaseService.js`.
   - Mantiene intactas las firmas de `BookingStorage` (`cargarDatos`, `guardarDatos`, `restaurarRespaldo`), conservando `localStorage` como caché instantáneo/respaldo offline y sincronizando diferencialmente en lotes `WriteBatch` (≤ 450 ops) con `onSnapshot` en tiempo real sin bucles y **First-Sync Guard** (si Firestore está vacío al primer arranque, sube los datos locales existentes sin pérdida).
@@ -92,6 +95,10 @@ Registro de todo lo que debe preservarse entre sesiones de trabajo: estructura d
 ---
 
 ## 3. Historial de cambios
+
+### 2026-12-11 — Implementación de Spec 008: Publicación en Firebase Hosting (Compilación 2026 12 008)
+- **Configuración segura de Hosting (T1 y T2):** Se añadió el bloque `hosting` en `firebase.json` (lista estricta `ignore` excluyendo archivos y carpetas internas/ocultas como `.git/**`, `.agents/**`, `tests/**`, `specs/**`, `data/**`, `firestore.rules`, `memory.md` y `AGENTS.md`; cabeceras `Cache-Control`, `X-Content-Type-Options`, `X-Frame-Options` y `Referrer-Policy`) y el script `deploy:hosting` en `package.json`, cubiertos por `tests/firebase-hosting.test.js` (TDD Rojo → Verde).
+- **Compilación, despliegue y verificación en vivo (T3 y T4):** Se compiló la versión fija `2026 12 008`, pasaron `55/55` pruebas en verde (`npm test`), se desplegaron exactamente los 13 archivos productivos en `https://reservas-calendario-ve.web.app` verificando HTTP `200` en producción y HTTP `404` en rutas internas excluidas, y se publicó en GitHub (`origin/main`).
 
 ### 2026-12-11 — Implementación de Spec 007: Persistencia en Firebase Cloud Firestore Offline-First (Compilación 2026 12 007)
 - **Infraestructura y seguridad Firebase (T1 y T2):** Se creó el proyecto dedicado `reservas-calendario-ve`, se aprovisionó Cloud Firestore Standard en `us-east1`, se registró la Web App (`assets/js/firebaseConfig.js`), se delegó `firestore.rules` al especialista `firestore-rules-author` (validación estricta de esquema para `reservas_properties` y `reservas_bookings` con denegación por defecto) y se desplegaron reglas e índices en Firebase.
